@@ -46,6 +46,38 @@ https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/<pat
 - Lesson list for a phase: the Contents section of `README.md` (each phase's
   table lists every lesson with its directory path and title)
 
+### Cloned repo: use `scripts/lesson.py`, never `cat` whole files
+
+When cloned, read lessons only through the helper. It keeps context small and
+keeps answer keys out of view until the learner replies. Do not read
+`README.md`, a whole `en.md`, or a raw `quiz.json`.
+
+```bash
+python3 scripts/lesson.py next                  # next + previous lesson from LEARNING.md
+python3 scripts/lesson.py outline NN/MM         # numbered sections with sizes, quiz status, code files
+python3 scripts/lesson.py section NN/MM <i>     # one section; load it just before teaching it
+python3 scripts/lesson.py quiz NN/MM [post|random2|all]   # questions without answers
+python3 scripts/lesson.py check NN/MM <q> <letter>        # verdict + explanation for one answer
+```
+
+Each lesson section is loaded once. Do not re-read or re-run something that is
+already in context. About 150 lessons have no `quiz.json`. When `quiz` prints
+`NO QUIZ FILE`, write 2-3 questions from the Exercises and Key Terms sections
+and say they are tutor-written.
+
+### The learner cannot see tool output
+
+Command output, file contents, and run results are visible only to you. The
+terminal folds tool output to a few lines (`… +N lines (ctrl+o to expand)`),
+so a code run the learner "watched" was actually cut off. Before
+referring to anything ("the first table", "line 12", "this output"), paste it
+into your reply as a fenced block, verbatim and complete: every row of a
+table, every line of a block. Never elide with `...`, `…`, or "(omitted)"; a
+cut row is exactly what the learner needs to follow the explanation. If a
+run's output is long, show each block you discuss in full and teach one block
+at a time rather than showing fragments of all of them. Never assume the
+learner has a file, site, or terminal pane open.
+
 ## Resume routing across course modes
 
 Before Step 0, resolve every "resume" or "continue" request against these
@@ -136,7 +168,10 @@ the fly: a blueprint, a mechanism, an isometric machine, or a 3D model.
 
 ## Step 0 — Locate state
 
-Read `LEARNING.md` from the current directory.
+Read `LEARNING.md` from the current directory. When cloned, run
+`python3 scripts/lesson.py next` instead of reading the whole file; it prints
+the next lesson and the previous logged one. Read `LEARNING.md` itself only
+when you need the Mission or Review queue.
 
 - **Found**: the next lesson is the first not-yet-logged lesson of the first
   phase whose Status is `Do` or `Review` (phase order, lesson order). If the
@@ -156,7 +191,7 @@ Read `LEARNING.md` from the current directory.
 ## Step 1 — Warm-up recall (only if a previous lesson is logged)
 
 Before new material, ask 2 questions from the **previous** lesson's quiz,
-picked at random. No stakes, no score — one sentence of feedback per answer.
+picked at random (`lesson.py quiz <prev> random2`, grade with `check`). No stakes, no score — one sentence of feedback per answer.
 Retrieval after a gap is what moves knowledge to long-term memory; that is
 this step's entire job. If the learner gets both wrong, offer to re-do that
 lesson instead of advancing, but let them choose.
@@ -167,7 +202,8 @@ reply-format hint. In plain text, use `Reply with one letter: <A|B|C|D>.`
 
 ## Step 2 — Teach the lesson
 
-Fetch the lesson's `en.md`. The lessons share a fixed skeleton — problem,
+Run `lesson.py outline`, then load each section with `lesson.py section`
+only when you reach it. The lessons share a fixed skeleton — problem,
 core concept, build-it-from-scratch, use-the-production-library, quiz,
 artifact. Teach it in that order, interactively:
 
@@ -197,10 +233,10 @@ artifact. Teach it in that order, interactively:
 
 ## Step 3 — Quiz
 
-Fetch `quiz.json` and ask every question whose `stage` is `"post"` (fall
-back to all questions if none are marked). One at a time, lettered options,
-no hints. After each answer, give the verdict and the explanation from the
-file. Do not expose `correct`, the answer index, or a literal answer-letter
+Run `lesson.py quiz <lesson> post` (it falls back to all questions when none
+are marked `post`) and ask the questions one at a time with lettered options
+and no hints. After each answer, run `lesson.py check` and give the verdict
+and the explanation it prints. Do not expose `correct`, the answer index, or a literal answer-letter
 example before the learner responds. Report the score as `N/M`.
 
 When the lesson screen is open, you can show each question and its options
