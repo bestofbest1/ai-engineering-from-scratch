@@ -65,7 +65,14 @@ def cmd_next():
     if not state.exists():
         die("NO LEARNING.md")
     text = state.read_text()
-    phases = [int(n) for n, status in re.findall(r"^\|\s*(\d+)\s*\|[^|]*\|\s*(Do|Review)\s*\|", text, re.M)]
+    # A lesson started but not finished (e.g. on another computer) wins over the plan order.
+    wip = re.search(r"^## 진행 중\n- (\d{2}/\d{2}-[a-z0-9-]+)\s*\|\s*(.+)$", text, re.M)
+    if wip:
+        d = lesson_dir(wip.group(1))
+        print(f"NEXT {wip.group(1)}  ({d.relative_to(ROOT)})")
+        print(f"RESUME {wip.group(2).strip()}")
+        return
+    phases =[int(n) for n, status in re.findall(r"^\|\s*(\d+)\s*\|[^|]*\|\s*(Do|Review)\s*\|", text, re.M)]
     logged = set(re.findall(r"\|\s*(\d{2}/\d{2}-[a-z0-9-]+)\s*\|", text))
     for n in phases:
         for d in sorted(PHASES.glob(f"{n:02d}-*/[0-9][0-9]-*")):
