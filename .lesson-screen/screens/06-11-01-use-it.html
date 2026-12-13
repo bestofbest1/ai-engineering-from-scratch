@@ -16,7 +16,7 @@
   <tr><td>Google Gemini</td><td>설정 객체 <code>config.system_instruction</code></td><td>설정에 temperature, 최대 토큰 함께</td></tr>
   <tr><td>LangChain</td><td>템플릿의 <code>("system", ...)</code></td><td>템플릿 하나로 여러 회사 모델 실행</td></tr>
 </table>
-<p class="ls-note">Build it의 <code>format_openai_request()</code>, <code>format_anthropic_request()</code>, <code>format_google_request()</code>가 바로 이 차이를 흉내 낸 함수였습니다.</p>
+<p class="ls-note">Build it의 <code>format_openai_request()</code>, <code>format_anthropic_request()</code>는 이 차이를 흉내 낸 함수였습니다. 단, <code>format_google_request()</code>는 system 문장을 user 문장 앞에 이어 붙이는 단순화 버전이고, 실제 SDK는 <code>config.system_instruction</code>을 씁니다.</p>
 </div>
 
 <h2>1. OpenAI: system 메시지 + temperature</h2>
@@ -73,8 +73,8 @@ graph LR
 )</pre>
 <ul>
   <li>system 지시가 메시지가 아니라 <b>설정(config)</b>의 일부입니다.</li>
-  <li>temperature 0.3: 비교 분석처럼 추론이 필요한 일에 쓰는 값. Build it 표의 chain_of_thought 권장값과 같습니다.</li>
-  <li>컨텍스트 창이 커서(1M 토큰급) few-shot 예시를 아주 많이 넣을 수 있습니다.</li>
+  <li>temperature 0.3: 약간의 다양성만 허용하는 낮은 값. 마침 Build it 표의 chain_of_thought 권장값과 같습니다.</li>
+  <li>Gemini 일부 모델은 컨텍스트 창이 1M 토큰급이라 few-shot 예시를 아주 많이 넣을 수 있습니다.</li>
 </ul>
 
 <h2>4. LangChain: 템플릿 하나, 모델 여러 개</h2>
