@@ -9,7 +9,7 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 ## Placement
 - Date: 2026-09-26 (2026-12-13 새 폴더로 옮김, 진도는 처음부터)
 - Score: 4/10 (Math & Statistics 2/2, Classical ML 1/2, Deep Learning 0/2, NLP & Transformers 0/2, Applied AI 1/2)
-- Entry point: Phase 7: Transformers Deep Dive (훑어보기) → Phase 11: LLM Engineering
+- Entry point: Phase 11: LLM Engineering (Phase 7은 2026-12-13 Skip으로 변경, 07/01만 학습)
 - Pace: ~2h/week
 
 ## Path
@@ -22,7 +22,7 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 | 4 | Computer Vision | Skip | -- |
 | 5 | NLP — Foundations to Advanced | Skip | -- |
 | 6 | Speech & Audio | Skip | -- |
-| 7 | Transformers Deep Dive | Review | 14 |
+| 7 | Transformers Deep Dive | Skip | -- |
 | 8 | Generative AI | Skip | -- |
 | 9 | Reinforcement Learning | Skip | -- |
 | 10 | LLMs from Scratch | Skip | -- |
