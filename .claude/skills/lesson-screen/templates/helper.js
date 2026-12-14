@@ -241,11 +241,17 @@
     var b = document.getElementById('ls-pending');
     if (!show) { if (b) b.remove(); return; }
     if (b) return;
+    // Full-screen overlay: blocks clicks so the same answer is not sent twice while the tutor works.
     b = document.createElement('div');
     b.id = 'ls-pending';
-    b.setAttribute('role', 'status');
-    b.innerHTML = '<span class="ls-dot"></span>튜터가 확인하고 있어요. 답이 오면 이 화면에 표시하고 그 위치로 옮겨 드립니다.';
+    b.setAttribute('role', 'alertdialog');
+    b.setAttribute('aria-live', 'assertive');
+    b.innerHTML = '<div class="ls-pending-card"><div class="ls-spinner"></div>'
+      + '<p class="ls-pending-title">튜터가 확인하고 있어요</p>'
+      + '<p class="ls-pending-sub">보통 10~40초 걸립니다. 답이 오면 이 창이 닫히고 답 위치로 이동합니다.</p>'
+      + '<button type="button" class="ls-btn" data-pending-close>기다리지 않고 화면 보기</button></div>';
     document.body.appendChild(b);
+    b.querySelector('[data-pending-close]').addEventListener('click', function () { b.remove(); });
   }
   function setPending(on) {
     try {
