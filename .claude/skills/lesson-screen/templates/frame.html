@@ -92,7 +92,6 @@ pre {
   font-size: 1.25rem;
   line-height: 1.3;
   margin: 0 0 18px;
-  max-width: 34ch;
 }
 .ls-rail {
   list-style: none;
@@ -383,7 +382,9 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 @keyframes ls-flash { 0% { background: var(--blueprint-tint-strong); } 100% { background: transparent; } }
 
 /* Readable prose: explanation paragraphs */
-.ls-page > p, .ls-explain p { max-width: 78ch; line-height: 1.75; }
+/* Korean: ch-based measures wrap at ~half width (a Hangul glyph is ~2ch); break at spaces only. */
+.ls-page { word-break: keep-all; overflow-wrap: break-word; }
+.ls-page > p, .ls-explain p { line-height: 1.75; }
 .ls-explain { margin: 10px 0 18px; }
 .ls-step { margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--rule-soft); }
 pre code, .ls-code { white-space: pre; overflow-x: auto; }
