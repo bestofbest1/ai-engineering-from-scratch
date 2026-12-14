@@ -164,11 +164,75 @@
             'Ctrl-Enter': function () { runPlay(box); },
           },
         });
+        var saved = loadState().play[box.getAttribute('data-play')];
+        if (saved && typeof saved.code === 'string') box._cm.setValue(saved.code);
+        box._cm.on('changes', saveState);
       });
+      restoreScroll();
     }).catch(function () { /* plain textarea still works */ });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initEditors);
-  else initEditors();
+
+  // Keep what the learner did on this screen (picked options, typed answers, editor code,
+  // run output, scroll) across reloads: the screen reloads whenever the tutor adds an answer.
+  var STATE_KEY = 'ls-state:' + screen;
+  function loadState() {
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) {}
+    st = st || {};
+    st.choices = st.choices || {}; st.answers = st.answers || {}; st.play = st.play || {};
+    return st;
+  }
+  function saveState() {
+    var st = { choices: {}, answers: {}, play: {}, ask: '', scroll: window.scrollY };
+    document.querySelectorAll('[data-question]').forEach(function (q) {
+      var p = q.querySelector('.is-picked');
+      if (p) st.choices[q.getAttribute('data-question')] = p.getAttribute('data-choice');
+    });
+    document.querySelectorAll('textarea[data-answer]').forEach(function (t) {
+      st.answers[t.getAttribute('data-answer')] = t.value;
+    });
+    document.querySelectorAll('[data-play]').forEach(function (b) {
+      var out = b.querySelector('.ls-play-out');
+      st.play[b.getAttribute('data-play')] = { code: playCode(b), out: out ? out.textContent : '' };
+    });
+    var ask = document.querySelector('.ls-ask textarea');
+    if (ask) st.ask = ask.value;
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  function restoreScroll() {
+    var y = loadState().scroll;
+    if (typeof y === 'number') window.scrollTo(0, y);
+  }
+  function restoreState() {
+    var st = loadState();
+    Object.keys(st.choices).forEach(function (q) {
+      var el = document.querySelector('[data-question="' + q + '"] [data-choice="' + st.choices[q] + '"]');
+      if (el) el.classList.add('is-picked');
+    });
+    Object.keys(st.answers).forEach(function (k) {
+      var t = document.querySelector('textarea[data-answer="' + k + '"]');
+      if (t) t.value = st.answers[k];
+    });
+    document.querySelectorAll('[data-play]').forEach(function (b) {
+      var p = st.play[b.getAttribute('data-play')];
+      if (!p) return;
+      if (typeof p.code === 'string') b.querySelector('textarea').value = p.code;
+      var out = b.querySelector('.ls-play-out');
+      if (out && p.out) out.textContent = p.out;
+    });
+    var ask = document.querySelector('.ls-ask textarea');
+    if (ask && st.ask) ask.value = st.ask;
+    restoreScroll();
+  }
+  document.addEventListener('input', saveState);
+  document.addEventListener('click', function () { setTimeout(saveState, 0); });
+  var scrollTimer = null;
+  window.addEventListener('scroll', function () {
+    clearTimeout(scrollTimer); scrollTimer = setTimeout(saveState, 200);
+  });
+  function boot() { restoreState(); initEditors(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 
   var PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
   var pyReady = null;
@@ -198,6 +262,7 @@
         buf.push(String(err.message || err).split('\n').slice(-6).join('\n'));
       }
       out.textContent = buf.join('\n') || '(출력 없음)';
+      saveState();
     }, function (err) { out.textContent = String(err.message || err); });
   }
   document.addEventListener('keydown', function (e) {
