@@ -1,0 +1,67 @@
+<p class="ls-eyebrow">Phase 11 · Lesson 02 · Concept 1/3: Few-shot과 Chain-of-Thought</p>
+<p class="ls-lead">예시를 보여 주거나(few-shot), 풀이를 쓰게 하거나(CoT). 둘 다 prompt 한 번 안에서 끝난다.</p>
+<ol class="ls-rail">
+  <li class="is-done">Frame</li>
+  <li class="is-now">Concept</li>
+  <li>Build it</li>
+  <li>Use it</li>
+  <li>Quiz</li>
+</ol>
+
+<h2>1. Zero-shot vs Few-shot</h2>
+<p><b>Zero-shot</b>은 할 일만 말합니다. <b>Few-shot</b>은 할 일 앞에 입력/출력 예시를 몇 개 붙입니다.</p>
+<p>예시는 "압축된 지시문"입니다. 형식을 글로 설명하는 대신 보여 줍니다. 모델은 추상적인 지시보다 예시의 패턴을 더 잘 따라 합니다.</p>
+<table class="ls-vars">
+  <tr><th>Zero-shot</th><th>Few-shot</th></tr>
+  <tr><td><pre>리뷰의 감정을 분류해라.
+리뷰: 배송은 늦었지만 품질은 좋아요</pre></td>
+  <td><pre>리뷰: 최악이에요 → negative
+리뷰: 그냥 그래요 → neutral
+리뷰: 또 살게요 → positive
+
+리뷰: 배송은 늦었지만 품질은 좋아요 →</pre></td></tr>
+</table>
+<table class="ls-vars">
+  <tr><th>Few-shot이 유리</th><th>Zero-shot으로 충분</th></tr>
+  <tr><td>형식 맞추기, 분류, 구조화 추출, 도메인 용어</td><td>단순 사실 질문, 창작(예시가 상상력을 묶음), 좋은 예시를 구하기 더 어려운 일</td></tr>
+</table>
+
+<h2>2. 예시 고르는 법: 무작위보다 비슷한 것</h2>
+<table class="ls-vars">
+  <tr><th>원칙</th><th>뜻</th></tr>
+  <tr><td>의미가 비슷한 예시</td><td>embedding 공간에서 입력과 가까운 예시를 고른다 (분류에서 5~15% 향상)</td></tr>
+  <tr><td>label 골고루</td><td>출력 종류를 빠짐없이 한 번씩 보여 준다</td></tr>
+  <tr><td>난이도 맞추기</td><td>입력과 비슷한 복잡도의 예시를 쓴다</td></tr>
+</table>
+<p>개수는 보통 <b>3~5개</b>입니다. 3개 미만이면 패턴을 못 잡고, 5개를 넘으면 효과는 거의 그대로인데 context window만 씁니다.</p>
+<div class="lesson-figure" data-figure="few-shot-curve"></div>
+
+<h2>3. Chain-of-Thought: 연습장을 준다</h2>
+<table class="ls-vars">
+  <tr><th>일반 prompt</th><th>CoT prompt</th></tr>
+  <tr><td><pre>Q: Roger는 공 5개가 있다.
+   3개들이 캔 2개를 산다. 몇 개?
+A: 11</pre></td>
+  <td><pre>Q: (같은 문제)
+A: 처음 5개.
+   3개들이 캔 2개 = 6개.
+   5 + 6 = 11.
+   답: 11</pre></td></tr>
+</table>
+<p>풀이 없이 답하면 모델은 모든 계산을 <b>forward pass 한 번</b>의 hidden state 안에서 끝내야 합니다.</p>
+<p>풀이를 쓰면 중간 계산이 token으로 밖에 나옵니다. 다음 token은 그 풀이를 보고 계산합니다. 계산할 수 있는 단계가 늘어나는 셈입니다.</p>
+
+<table class="ls-vars">
+  <tr><th>종류</th><th>방법</th><th>특징</th></tr>
+  <tr><td>Zero-shot CoT</td><td>prompt 끝에 "Let's think step by step"</td><td>예시 없이 한 줄로 끝</td></tr>
+  <tr><td>Few-shot CoT</td><td>풀이 과정까지 적힌 예시를 넣음</td><td>원하는 풀이 형식까지 보여 줘서 더 정확</td></tr>
+</table>
+
+<h2>4. CoT를 쓰지 말아야 할 때</h2>
+<table class="ls-vars">
+  <tr><th>상황</th><th>이유</th></tr>
+  <tr><td>단순 사실 ("프랑스 수도는?")</td><td>풀 단계가 없다. token만 낭비</td></tr>
+  <tr><td>한 단계짜리 분류, 속도가 중요한 대량 처리</td><td>질문마다 50~200 token이 더 붙는다</td></tr>
+  <tr><td><b>reasoning model</b> (o-series, DeepSeek-R1 등)</td><td>이미 내부에서 CoT를 한다. "step by step"을 붙이면 중복이고 가끔 역효과</td></tr>
+</table>
+<p class="ls-big">CoT = 정확도를 token과 시간으로 산다. 여러 단계를 거쳐야 하는 문제에서만 값을 한다.</p>
