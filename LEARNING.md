@@ -50,4 +50,4 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
-- 11/01-prompt-engineering | Concept, Build it, Use it 끝(lesson screen 04~06). 다음은 레슨 끝 퀴즈(quiz.json).
+- 11/01-prompt-engineering | Concept, Build it, Use it 끝(lesson screen 04~08). 다음은 레슨 끝 퀴즈(Q3, Q4, Q5).
