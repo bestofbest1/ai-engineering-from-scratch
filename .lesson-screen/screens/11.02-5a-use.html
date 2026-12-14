@@ -102,11 +102,27 @@ prompt = FewShotPromptTemplate(
 
 prompt.format(input=question)
 # → 만들어진 prompt 안의 예시: Janet의 오리 알, Wendi의 닭 모이, 그리고 새 질문</code></pre></div>
+<h2 class="ls-step">3-2단계 · LangChain이 미리 만들어 둔 selector</h2>
 <div class="ls-explain">
-<p>단어 겹침 방식에는 약점이 있습니다. 질문에 "hens"(암탉)라고 쓰면 "chickens"와 글자가 달라서 겹친 단어로 안 잡힙니다. 그래서 실무에서는 <b>단어가 아니라 뜻이 비슷한지</b>를 재는 embedding을 씁니다. LangChain의 <code>SemanticSimilarityExampleSelector</code>가 그것이고, 위 코드에서 고르는 기준만 embedding 거리로 바뀝니다(embedding은 11/04 레슨에서 배웁니다).</p>
+<p>위의 <code>WordOverlapSelector</code>는 제가 설명하려고 직접 만든 것입니다. 단어 겹침은 약점이 있습니다. 질문에 "hens"(암탉)라고 쓰면 예시의 "chickens"와 글자가 달라서 비슷하다고 못 알아봅니다.</p>
+<p>그래서 실무에서는 <b>글자가 같은지가 아니라 뜻이 비슷한지</b>로 고릅니다. 이걸 위해 LangChain이 미리 만들어 둔 selector가 <code>SemanticSimilarityExampleSelector</code>입니다. 이름을 풀면 "의미(semantic)가 비슷한(similarity) 예시를 고르는(example selector) 것"입니다. 레슨 원문에 나온 한 줄이 바로 이것을 만드는 코드입니다.</p>
 </div>
-<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=2)</code></pre>
-<p class="ls-note">이 한 줄은 embedding API 키가 필요해서 실행하지 않았습니다. 위의 단어 겹침 selector는 실제 실행 결과입니다.</p>
+<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=3)</code></pre>
+<div class="ls-explain">
+<p>이 한 줄의 각 부분이 무엇인지, 위에서 직접 만든 selector와 짝지어 보면 이렇습니다.</p>
+</div>
+<table class="ls-vars">
+  <tr><th>코드 조각</th><th>뜻</th><th>직접 만든 WordOverlapSelector에서는</th></tr>
+  <tr><td><code>.from_examples(...)</code></td><td>예시 목록을 받아서 selector를 만든다</td><td><code>WordOverlapSelector(examples)</code></td></tr>
+  <tr><td><code>examples</code></td><td>고를 후보인 예시 목록 (여기서는 GSM8K 예시 5개)</td><td>같음</td></tr>
+  <tr><td><code>OpenAIEmbeddings()</code></td><td>글을 "뜻을 담은 숫자 목록(벡터)"으로 바꿔 주는 OpenAI 서비스. 뜻이 비슷한 글은 비슷한 숫자가 나온다. API 키가 필요하다</td><td><code>score()</code> 함수 (단어 겹침 비율)</td></tr>
+  <tr><td><code>k=3</code></td><td>몇 개를 고를지</td><td><code>[:2]</code></td></tr>
+</table>
+<div class="ls-explain">
+<p>즉 구조는 똑같고, <b>"얼마나 비슷한가"를 재는 자(ruler)만 단어 겹침에서 embedding으로 바뀐 것</b>입니다. 쓰는 법도 같습니다. 이 <code>selector</code>를 <code>FewShotPromptTemplate(example_selector=selector, ...)</code>에 넘기면 됩니다.</p>
+<p>embedding이 어떻게 뜻을 숫자로 바꾸는지는 바로 다음 레슨 11/04에서 직접 만들어 봅니다. 지금은 "뜻이 비슷한지 재는 자"라고만 알아 두면 충분합니다.</p>
+</div>
+<p class="ls-note">이 한 줄은 OpenAI API 키가 필요해서 실행하지 않았습니다. 위의 단어 겹침 selector 결과는 실제 실행 결과입니다.</p>
 
 <h2 class="ls-step">4단계 · DSPy는 방향이 다르다</h2>
 <div class="ls-explain">
