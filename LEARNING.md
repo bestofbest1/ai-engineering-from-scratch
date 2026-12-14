@@ -37,6 +37,18 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 | 19 | Capstone Projects | Skip | -- |
 | | **Total** | | **222** |
 
+## 레슨 순서
+- 11/04-embeddings
+- 11/06-rag
+- 11/10-evaluation
+- 11/12-guardrails
+- 11/13-production-app
+- phase 14
+
+<!-- 2026-12-14 결정: 미션(AI 서비스 빨리 만들기)에 바로 쓰는 레슨을 먼저. 그다음 Phase 14 Agent Engineering.
+     나머지 Phase 11(05, 11, 14, 15, 17)과 미룬 레슨 11/07 advanced RAG, 11/08 fine-tuning은 그 뒤 계획 순서대로 나온다.
+     lesson.py next가 이 목록을 먼저 본다. 한 줄은 "- NN/MM-slug" 또는 "- phase NN". -->
+
 ## Progress log
 | Date | Lesson | Quiz | Note |
 |------|--------|------|------|

@@ -74,14 +74,25 @@ def cmd_next():
         return
     phases =[int(n) for n, status in re.findall(r"^\|\s*(\d+)\s*\|[^|]*\|\s*(Do|Review)\s*\|", text, re.M)]
     logged = set(re.findall(r"\|\s*(\d{2}/\d{2}-[a-z0-9-]+)\s*\|", text))
+    # "## 레슨 순서" overrides plan order: "- NN/MM-slug" for one lesson, "- phase NN" for a whole phase.
+    order = re.search(r"^## 레슨 순서\n((?:- .*\n?)+)", text, re.M)
+    picks = []
+    if order:
+        for item in re.findall(r"^- (.+)$", order.group(1), re.M):
+            m = re.match(r"phase (\d+)", item.strip())
+            if m:
+                picks += sorted(PHASES.glob(f"{int(m.group(1)):02d}-*/[0-9][0-9]-*"))
+            else:
+                picks.append(lesson_dir(item.split()[0]))
     for n in phases:
-        for d in sorted(PHASES.glob(f"{n:02d}-*/[0-9][0-9]-*")):
-            key = f"{d.parent.name[:2]}/{d.name}"
-            if key not in logged and (d / "docs" / "en.md").exists():
-                print(f"NEXT {key}  ({d.relative_to(ROOT)})")
-                prev = sorted(logged)[-1] if logged else None
-                print(f"PREV {prev}" if prev else "PREV none")
-                return
+        picks += sorted(PHASES.glob(f"{n:02d}-*/[0-9][0-9]-*"))
+    for d in picks:
+        key = f"{d.parent.name[:2]}/{d.name}"
+        if key not in logged and (d / "docs" / "en.md").exists():
+            print(f"NEXT {key}  ({d.relative_to(ROOT)})")
+            prev = sorted(logged)[-1] if logged else None
+            print(f"PREV {prev}" if prev else "PREV none")
+            return
     print("DONE every Do/Review phase is fully logged")
 
 
