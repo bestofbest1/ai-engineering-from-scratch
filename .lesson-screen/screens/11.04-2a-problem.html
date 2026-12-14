@@ -1,0 +1,77 @@
+<title>11.04 Embeddings · 2 The Problem: 단어가 달라도 뜻이 같은 글을 찾으려면</title>
+<p class="ls-eyebrow">11.04 Embeddings · 2 The Problem</p>
+<p class="ls-lead">고객이 "결제가 안 됐어요"라고 썼을 때, "카드 승인 거절" 티켓을 찾아 줄 수 있을까?</p>
+
+<div class="ls-card"><p class="ls-card-label">이 화면에 처음 나오는 이름</p>
+<table class="ls-vars">
+  <tr><th>이름</th><th>무엇인가</th><th>지금 알아야 하나</th></tr>
+  <tr><td>keyword search</td><td>질문에 있는 단어가 문서에 그대로 들어 있는지로 찾는 검색. 우리가 흔히 쓰는 Ctrl+F와 같은 원리</td><td>예. 아래에서 직접 돌려 봄</td></tr>
+  <tr><td>vocabulary mismatch</td><td>같은 뜻을 서로 다른 단어로 말해서, 단어 비교로는 못 찾는 문제</td><td>예. 이 레슨이 푸는 문제</td></tr>
+  <tr><td>embedding</td><td>글 하나를 숫자 수백 개짜리 목록으로 바꾼 것. 뜻이 비슷한 글은 비슷한 숫자가 나오도록 만든다</td><td>예. 이 레슨의 주인공. Concept에서 자세히</td></tr>
+  <tr><td>vector</td><td>숫자를 정해진 개수만큼 나열한 목록. 예: [0.12, -0.40, 0.88]. embedding은 vector 모양이다</td><td>예</td></tr>
+</table></div>
+
+<h2 class="ls-step">0단계 · 지난 레슨 복습 한 문제</h2>
+<div class="ls-question" data-question="review-cot">
+  <p class="ls-prompt">CoT로 "단계별로 풀어라"라고 하면 정답률이 오르는 이유를 가장 잘 설명한 것은?</p>
+  <div class="ls-choices">
+    <button type="button" class="ls-choice" data-choice="A">A. 모델이 token 하나를 만들 때 쓰는 계산량이 커진다</button>
+    <button type="button" class="ls-choice" data-choice="B">B. 모델이 먼저 쓴 풀이가 입력 글(context)에 더해지고, 다음 단계와 답은 그 풀이를 보고 만들어진다</button>
+    <button type="button" class="ls-choice" data-choice="C">C. "단계별로"라는 단어가 모델 안의 추론 모드를 켠다</button>
+  </div>
+</div>
+<div><button type="button" class="ls-btn" data-submit>제출</button></div>
+
+<h2 class="ls-step">1단계 · 상황</h2>
+<div class="ls-explain">
+<p>고객 지원 티켓이 10,000건 쌓여 있습니다. 새 고객이 "my payment didn't go through"(결제가 안 됐어요)라고 문의합니다. 비슷한 과거 티켓을 찾아서 어떻게 해결했는지 보여 주고 싶습니다.</p>
+<p>과거 티켓 중에는 같은 문제를 다른 말로 쓴 것들이 있습니다. "Transaction failed"(거래 실패), "charge was declined"(승인 거절), "billing error"(청구 오류). 사람이 보면 모두 같은 종류의 문제입니다.</p>
+</div>
+
+<h2 class="ls-step">2단계 · keyword search로 찾아 보기 (실제 실행)</h2>
+<div class="ls-explain">
+<p>질문의 단어가 각 티켓에 몇 개 겹치는지 세서, 많이 겹칠수록 비슷하다고 보는 가장 단순한 검색을 돌려 봤습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>tickets = [
+    "Transaction failed when I tried to upgrade",
+    "My charge was declined at checkout",
+    "Billing error on my last invoice",
+    "My payment arrived on time, thanks",
+    "How do I change my password?",
+]
+query = "my payment didn't go through"
+
+def words(t):
+    return set(re.findall(r"[a-z']+", t.lower()))
+
+for t in tickets:
+    common = sorted(words(query) &amp; words(t))     # 질문과 티켓에 같이 있는 단어
+    print(len(common), common, t)</code></pre></div>
+<pre class="ls-out">겹친 단어 수  겹친 단어             티켓
+0            []                    Transaction failed when I tried to upgrade
+1            ['my']                My charge was declined at checkout
+1            ['my']                Billing error on my last invoice
+2            ['my', 'payment']     My payment arrived on time, thanks      ← 1등
+1            ['my']                How do I change my password?</pre>
+
+<h2 class="ls-step">3단계 · 결과가 말해 주는 것</h2>
+<div class="ls-explain">
+<p>1등은 "My payment arrived on time, thanks"(결제 잘 됐어요, 고마워요)입니다. <b>정반대 뜻</b>인데 "payment"라는 단어가 겹쳐서 뽑혔습니다.</p>
+<p>정작 같은 문제인 "Transaction failed"는 0점으로 꼴찌입니다. "charge was declined", "billing error"도 "my" 하나만 겹쳐서, 비밀번호 변경 문의와 같은 점수입니다.</p>
+<p>이게 <b>vocabulary mismatch</b>입니다. keyword search는 단어를 글자 모양으로만 봅니다. "declined"와 "didn't go through"가 같은 뜻이라는 걸 알 방법이 없습니다.</p>
+</div>
+
+<h2 class="ls-step">4단계 · 그래서 필요한 것</h2>
+<div class="ls-explain">
+<p>글을 <b>철자가 아니라 뜻</b>으로 비교할 방법이 필요합니다. 원하는 모습은 이렇습니다.</p>
+</div>
+<table class="ls-vars">
+  <tr><th>두 글</th><th>원하는 결과</th></tr>
+  <tr><td>"my payment didn't go through" 와 "transaction was declined"</td><td>단어는 하나도 안 겹치지만 <b>가깝다</b></td></tr>
+  <tr><td>"my payment didn't go through" 와 "my payment arrived on time"</td><td>"payment"가 겹치지만 <b>멀다</b></td></tr>
+</table>
+<div class="ls-explain">
+<p>글마다 숫자 목록(vector)을 하나씩 만들어 두고, 뜻이 가까운 글끼리는 숫자도 가깝게 나오게 하면 됩니다. 그러면 "가까운 글 찾기"가 "가까운 숫자 찾기"라는 계산 문제가 됩니다. 이 숫자 목록이 <b>embedding</b>입니다.</p>
+<p>다음 화면(Concept)에서 진짜 embedding 모델로 위의 두 줄이 실제로 그렇게 나오는지 확인합니다.</p>
+</div>
