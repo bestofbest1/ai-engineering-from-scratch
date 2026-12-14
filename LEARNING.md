@@ -51,4 +51,4 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
-- 11/02-few-shot-cot | Frame, Concept 끝(Concept 2/3은 "완전히 흡수했는지 모르겠다"고 함 → 퀴즈 전에 짧게 다시 짚기. Concept 질문은 Few-shot으로 맞힘). Build it 화면 11.02-4a~4c 끝, 실습 11.02-4d(예측 temp0 + normalize 코딩) 진행 중. 다음은 Use it.
+- 11/02-few-shot-cot | Frame, Concept 끝(Concept 2/3은 "완전히 흡수했는지 모르겠다"고 함 → 퀴즈 전에 짧게 다시 짚기). Build it 11.02-4a~4d 끝(예측 temp0 정답, normalize 코딩 통과, replace(".")의 소수 함정 설명). 다음은 Build it 나머지(ToT, escalation) 또는 Use it.
