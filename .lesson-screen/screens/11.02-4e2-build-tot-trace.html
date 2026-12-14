@@ -1,0 +1,41 @@
+<title>11.02 Few-Shot·CoT · 4 Build It (4/5) ToT 한 단계씩 따라가기</title>
+<p class="ls-eyebrow">11.02 Few-Shot·CoT · 4 Build It · Step 4 · 실행 추적</p>
+<p class="ls-lead">요약하신 그대로입니다: 펼치고 → 상위 2개만 → 이어 쓰기 → 반복</p>
+<p class="ls-note">tree_of_thought_solve(breadth=3, depth=3)를 가짜 client로 실제 실행. A, B, C는 "풀이 시작", C2는 "C를 이어 쓴 2번째 갈래"라는 뜻. 점수는 가짜 client가 정해 준 값.</p>
+
+<h2>0단계 · 시작 3개 만들고 채점</h2>
+<table class="ls-vars">
+  <tr><th>풀이</th><th>점수</th><th>남김?</th></tr>
+  <tr><td>C</td><td>0.9</td><td><b>상위 1</b></td></tr>
+  <tr><td>A</td><td>0.8</td><td><b>상위 2</b></td></tr>
+  <tr><td>B</td><td>0.3</td><td>버림</td></tr>
+</table>
+
+<h2>1단계 · C, A를 각각 3갈래로 이어 쓰고 채점</h2>
+<table class="ls-vars">
+  <tr><th>풀이</th><th>점수</th><th>남김?</th></tr>
+  <tr><td>C2</td><td>0.95</td><td><b>상위 1</b></td></tr>
+  <tr><td>A2</td><td>0.85</td><td><b>상위 2</b></td></tr>
+  <tr><td>C3</td><td>0.7</td><td>버림</td></tr>
+  <tr><td>C1</td><td>0.6</td><td>버림</td></tr>
+  <tr><td>A1</td><td>0.5</td><td>버림</td></tr>
+  <tr><td>A3</td><td>0.4</td><td>버림</td></tr>
+</table>
+
+<h2>2단계 · C2, A2를 각각 3갈래로 이어 쓰고 채점</h2>
+<table class="ls-vars">
+  <tr><th>풀이</th><th>점수</th><th>결과</th></tr>
+  <tr><td>C21</td><td>0.9</td><td><b>1등 → 여기서 답을 뽑음</b></td></tr>
+  <tr><td>A22</td><td>0.88</td><td></td></tr>
+  <tr><td>C23</td><td>0.75</td><td></td></tr>
+  <tr><td>A21</td><td>0.65</td><td></td></tr>
+  <tr><td>A23</td><td>0.3</td><td></td></tr>
+  <tr><td>C22</td><td>0.2</td><td></td></tr>
+</table>
+
+<div class="ls-chips">
+  <span class="ls-chip">0단계 <b>3개 → 2개</b></span>
+  <span class="ls-chip">1단계 <b>6개 → 2개</b></span>
+  <span class="ls-chip">2단계 <b>6개 → 1등</b></span>
+</div>
+<p class="ls-big"><b>코드와 연결:</b> 매 단계 <code>scored</code>가 새 목록으로 통째로 바뀝니다. 그래서 1단계의 C2(0.95)가 2단계의 C21(0.9)보다 점수가 높아도, 답은 마지막 단계에서만 고릅니다.</p>
