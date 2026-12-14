@@ -51,4 +51,4 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
-- 11/02-few-shot-cot | Frame, Concept 1/3 끝(screen 10, 11). Concept 2/3 Self-consistency·ToT·ReAct 진행 중(screen 12). 다음은 Concept 3/3 구조화 prompt·chaining·비교표.
+- 11/02-few-shot-cot | Frame, Concept 1/3, 2/3 끝(screen 10~12, 2/3은 "완전히 흡수했는지 모르겠다"고 함 → 퀴즈 전에 짧게 다시 짚기). Concept 3/3 진행 중(screen 13). 다음은 Build it.

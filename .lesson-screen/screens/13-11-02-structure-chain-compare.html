@@ -1,0 +1,72 @@
+<p class="ls-eyebrow">Phase 11 · Lesson 02 · Concept 3/3: 구조화, chaining, 그리고 한 장 정리</p>
+<p class="ls-lead">prompt가 길어지면 구획을 나누고, 일이 크면 prompt를 여러 개로 나눈다.</p>
+<ol class="ls-rail">
+  <li class="is-done">Frame</li>
+  <li class="is-now">Concept</li>
+  <li>Build it</li>
+  <li>Use it</li>
+  <li>Quiz</li>
+</ol>
+
+<h2>1. 구조화 prompt: 구획을 나눠 헷갈리지 않게</h2>
+<p>지시, 입력 데이터, 출력 형식이 한 덩어리로 섞이면 모델이 어디까지가 지시인지 헷갈립니다. 세 가지 방법으로 구획을 나눕니다.</p>
+<table class="ls-vars">
+  <tr><th>XML 태그 (Claude에서 특히 잘 됨)</th><th>Markdown 제목 (어디서나)</th><th>구분자 (가장 간단)</th></tr>
+  <tr><td><pre>&lt;context&gt;
+PR 리뷰 중. TypeScript, React.
+&lt;/context&gt;
+&lt;task&gt;
+버그, 보안, 스타일 문제를 찾아라.
+&lt;/task&gt;
+&lt;diff&gt;
+{diff_content}
+&lt;/diff&gt;</pre></td>
+  <td><pre>## Role
+핀테크 보안 엔지니어
+
+## Task
+이 API의 취약점 분석
+
+## Input
+{api_code}</pre></td>
+  <td><pre>---INPUT---
+{user_text}
+---END INPUT---
+
+---INSTRUCTIONS---
+위 내용을 3줄로 요약
+---END INSTRUCTIONS---</pre></td></tr>
+</table>
+<p><code>{diff_content}</code> 같은 사용자 입력을 태그 안에 가두면, 입력 안의 문장이 지시로 읽힐 위험도 줄어듭니다.</p>
+
+<h2>2. Prompt chaining: 한 번에 다 시키지 않는다</h2>
+<pre class="mermaid">
+graph LR
+  I["원본 입력"] --> P1["prompt 1<br/>핵심 사실 추출"]
+  P1 --> P2["prompt 2<br/>사실 분석"]
+  P2 --> P3["prompt 3<br/>추천 작성"]
+  P3 --> F["최종 출력"]
+</pre>
+<table class="ls-vars">
+  <tr><th>장점</th><th>뜻</th></tr>
+  <tr><td>단계마다 단순</td><td>모델이 한 번에 한 가지만 한다</td></tr>
+  <tr><td>중간 결과를 검사 가능</td><td>단계 사이에서 코드로 확인하고 고칠 수 있다</td></tr>
+  <tr><td>단계마다 다른 모델</td><td>추출은 싼 모델, 분석은 비싼 모델</td></tr>
+</table>
+<p>Self-consistency는 같은 일을 <b>나란히</b> 여러 번, chaining은 다른 일을 <b>차례로</b> 여러 번 시키는 것입니다.</p>
+
+<h2>3. 한 장 정리: 무엇을 언제 쓰나</h2>
+<table class="ls-vars">
+  <tr><th>전략</th><th>언제</th><th>호출 수</th><th>추가 비용</th></tr>
+  <tr><td>Zero-shot</td><td>단순한 일</td><td>1</td><td>없음</td></tr>
+  <tr><td>Few-shot</td><td>형식, 분류를 맞춰야 할 때</td><td>1</td><td>예시 200~500 token</td></tr>
+  <tr><td>Zero-shot CoT</td><td>추론을 빠르게 보강</td><td>1</td><td>풀이 50~200 token</td></tr>
+  <tr><td>Few-shot CoT</td><td>호출 1번으로 최고 정확도</td><td>1</td><td>300~600 token</td></tr>
+  <tr><td>Self-consistency</td><td>틀리면 큰일 나는 추론</td><td>N (보통 5)</td><td>N배</td></tr>
+  <tr><td>Reasoning model</td><td>CoT를 모델에 맡김</td><td>1</td><td>안 보이는 내부 token (2~10배)</td></tr>
+  <tr><td>Tree-of-Thought</td><td>탐색, 계획, 퍼즐</td><td>10~40+</td><td>10~40배</td></tr>
+  <tr><td>ReAct</td><td>외부 데이터가 필요한 질문</td><td>3~10+</td><td>상황마다 다름</td></tr>
+  <tr><td>Prompt chaining</td><td>여러 단계짜리 큰 일</td><td>2~5</td><td>2~5배</td></tr>
+</table>
+<p>고르는 기준은 세 가지입니다: <b>필요한 정확도, 허용되는 응답 시간, 감당할 비용</b>.</p>
+<p class="ls-big">레슨의 권장 기본값: few-shot CoT 하나로 시작하고, 중요한 질문에만 3번 다수결을 덧붙인다.</p>
