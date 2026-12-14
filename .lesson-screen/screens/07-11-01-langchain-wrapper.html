@@ -1,0 +1,28 @@
+<p class="ls-eyebrow">Phase 11 · Lesson 01 · Use it 보충: LangChain은 wrapper가 맞다</p>
+<p class="ls-lead">이해한 대로입니다. LangChain은 각 회사 SDK를 감싼 wrapper입니다.</p>
+
+<div class="ls-card"><p class="ls-card-label">호출이 실제로 지나가는 길</p>
+<pre class="mermaid">
+graph LR
+  A["우리 코드<br/>prompt | ChatOpenAI"] --> B["LangChain<br/>ChatOpenAI 클래스"]
+  B --> C["openai SDK<br/>chat.completions.create"]
+  C --> D["OpenAI 서버"]
+  A2["우리 코드<br/>prompt | ChatAnthropic"] --> B2["LangChain<br/>ChatAnthropic 클래스"]
+  B2 --> C2["anthropic SDK<br/>messages.create"]
+  C2 --> D2["Anthropic 서버"]
+</pre></div>
+<p><code>ChatOpenAI</code>와 <code>ChatAnthropic</code>은 각자 별도 패키지(<code>langchain_openai</code>, <code>langchain_anthropic</code>)입니다.</p>
+<p>그 안에서 각 회사의 공식 SDK를 부릅니다. 그래서 OpenAI 키, Anthropic 키는 여전히 따로 필요합니다.</p>
+
+<h2>wrapper가 하는 일 = Build it의 format_*_request()</h2>
+<table class="ls-vars">
+  <tr><th>할 일</th><th>Build it (직접)</th><th>LangChain (대신)</th></tr>
+  <tr><td>system 문장을 회사별 위치로 옮기기</td><td><code>format_openai_request()</code> 등</td><td><code>ChatOpenAI</code> / <code>ChatAnthropic</code> 내부</td></tr>
+  <tr><td>{변수} 채우기</td><td><code>build_prompt()</code></td><td><code>ChatPromptTemplate</code></td></tr>
+  <tr><td>응답에서 글자만 꺼내기</td><td>직접 파싱</td><td><code>.content</code>로 통일</td></tr>
+</table>
+
+<h2>wrapper라서 생기는 한계</h2>
+<p>공통분모만 감싸기 때문에, 한 회사만의 기능은 그대로 못 쓰거나 별도 옵션으로 넘겨야 합니다. 화면 06의 Anthropic prefill이 그런 예입니다.</p>
+<p>그리고 LangChain은 wrapper 위에 기능을 더 얹었습니다. 체인(<code>|</code>), 도구 호출, RAG용 retriever, 그리고 이미 배운 LangGraph(11/16)가 그 위에 있습니다.</p>
+<p class="ls-big">LangChain = 회사별 SDK를 감싼 공통 인터페이스 + 그 위의 조립 도구</p>
