@@ -229,8 +229,9 @@ iframe {
     }
   }
 
+  // The list is in lesson order; "latest" is the screen written most recently.
   function latest() {
-    return screens.length ? screens[screens.length - 1] : null;
+    return screens.reduce(function (m, s) { return !m || (s.mtime || 0) > (m.mtime || 0) ? s : m; }, null);
   }
 
   function renderEmpty() {
@@ -245,8 +246,7 @@ iframe {
     screens.forEach(function (s) {
       var opt = document.createElement('option');
       opt.value = s.name;
-      var num = /^(\d+)/.exec(s.name);
-      opt.textContent = (num ? num[1] + ' \u00b7 ' : '') + (s.title || s.name);
+      opt.textContent = s.title || s.name;
       historyEl.appendChild(opt);
     });
     if (current && screens.some(function (s) { return s.name === current; })) {

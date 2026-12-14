@@ -56,6 +56,106 @@
     }
   });
 
+  // Study additions: ask box, submit button, Python playground (Pyodide).
+  function status(box, msg) {
+    var el = box.querySelector('.ls-sent');
+    if (!el) {
+      el = document.createElement('p');
+      el.className = 'ls-sent';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      box.appendChild(el);
+    }
+    el.textContent = msg;
+  }
+  function sentMsg(ok) { return ok ? '튜터에게 보냈습니다. 답은 이 화면에 올라옵니다.' : '보내지 못했습니다. 터미널에 적어 주세요.'; }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    var ask = t.closest('[data-ask-send]');
+    if (ask) {
+      var box = ask.closest('.ls-ask');
+      var ta = box.querySelector('textarea');
+      var text = (ta.value || '').trim();
+      if (!text) { status(box, '질문을 입력해 주세요.'); return; }
+      send({ type: 'note', question: 'ask', text: text }).then(function (ok) {
+        status(box, sentMsg(ok));
+        if (ok) ta.value = '';
+      });
+      return;
+    }
+    var sub = t.closest('[data-submit]');
+    if (sub) {
+      var parts = [];
+      document.querySelectorAll('[data-question]').forEach(function (q) {
+        var p = q.querySelector('.is-picked');
+        parts.push(q.getAttribute('data-question') + '=' + (p ? p.getAttribute('data-choice') : '-'));
+      });
+      document.querySelectorAll('textarea[data-answer]').forEach(function (a) {
+        parts.push(a.getAttribute('data-answer') + ': ' + (a.value || '').trim());
+      });
+      send({ type: 'note', question: 'submit', text: parts.join('\n') }).then(function (ok) {
+        status(sub.parentNode, sentMsg(ok));
+      });
+      return;
+    }
+    var run = t.closest('[data-play-run]');
+    if (run) { runPlay(run.closest('[data-play]')); return; }
+    var psub = t.closest('[data-play-submit]');
+    if (psub) {
+      var pb = psub.closest('[data-play]');
+      var code = pb.querySelector('textarea').value;
+      var out = pb.querySelector('.ls-play-out').textContent;
+      send({ type: 'note', question: 'play:' + pb.getAttribute('data-play'), text: 'CODE:\n' + code + '\n\nOUTPUT:\n' + out }).then(function (ok) {
+        status(pb, sentMsg(ok));
+      });
+    }
+  });
+
+  var PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+  var pyReady = null;
+  function loadPy() {
+    if (pyReady) return pyReady;
+    pyReady = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = PYODIDE + 'pyodide.js';
+      s.onload = function () { window.loadPyodide({ indexURL: PYODIDE }).then(resolve, reject); };
+      s.onerror = function () { reject(new Error('Pyodide를 불러오지 못했습니다.')); };
+      document.head.appendChild(s);
+    });
+    pyReady.catch(function () { pyReady = null; });
+    return pyReady;
+  }
+  function runPlay(box) {
+    var out = box.querySelector('.ls-play-out');
+    var code = box.querySelector('textarea').value;
+    out.textContent = 'Python 준비 중... (처음 한 번은 몇 초 걸립니다)';
+    loadPy().then(function (py) {
+      var buf = [];
+      py.setStdout({ batched: function (l) { buf.push(l); } });
+      py.setStderr({ batched: function (l) { buf.push(l); } });
+      try {
+        py.runPython(code);
+      } catch (err) {
+        buf.push(String(err.message || err).split('\n').slice(-6).join('\n'));
+      }
+      out.textContent = buf.join('\n') || '(출력 없음)';
+    }, function (err) { out.textContent = String(err.message || err); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && e.target && e.target.matches && e.target.matches('[data-play] textarea')) {
+      e.preventDefault();
+      var ta = e.target, a = ta.selectionStart;
+      ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = a + 4;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && e.target && e.target.closest) {
+      var pb = e.target.closest('[data-play]');
+      if (pb) { e.preventDefault(); runPlay(pb); }
+    }
+  });
+
   window.addEventListener('storage', function (e) {
     if (e.key !== 'theme' && e.key !== null) return;
     var t = localStorage.getItem('theme');

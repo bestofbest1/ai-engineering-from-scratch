@@ -1,0 +1,49 @@
+<title>11.02 Few-Shot·CoT · 4 Build It 실습: 예측 + 코딩</title>
+<p class="ls-eyebrow">11.02 Few-Shot·CoT · 4 Build It · 실습</p>
+<p class="ls-lead">예측해 보고, 직접 고쳐 본다</p>
+
+<h2>예측</h2>
+<div class="ls-question" data-question="temp0">
+  <p class="ls-prompt">다수결 코드의 temperature=0.7을 0.0으로 바꾸면, 5번 호출한 votes는?</p>
+  <div class="ls-choices">
+    <button type="button" class="ls-choice" data-choice="A">A. 5개가 모두 같은 답 → 표가 한 칸에 몰림</button>
+    <button type="button" class="ls-choice" data-choice="B">B. 0.7일 때와 비슷하게 4:1로 갈림</button>
+    <button type="button" class="ls-choice" data-choice="C">C. 답이 더 다양해져서 표가 잘게 갈림</button>
+    <button type="button" class="ls-choice" data-choice="D">D. 호출이 실패해서 votes가 비어 있음</button>
+  </div>
+</div>
+<p class="ls-note">고른 뒤 아래 "제출"을 누르세요. 이유도 한 줄 적으면 좋습니다.</p>
+<textarea data-answer="temp0-why" placeholder="이유 (선택)"></textarea>
+<div><button type="button" class="ls-btn" data-submit>제출</button></div>
+
+<h2>코딩: 마침표 함정 고치기</h2>
+<p><code>normalize()</code>를 고쳐서 <b>votes가 {'24': 4, '27': 1}, confidence 0.8</b>이 되게 만드세요. 브라우저 안 Python이라 API 키 없이 돕니다.</p>
+<div class="ls-play" data-play="normalize">
+<textarea spellcheck="false">import re
+from collections import Counter
+
+def extract_answer(text):            # 레슨 코드 그대로
+    m = re.search(r"[Tt]he answer is[:\s]*\$?([\d,]+\.?\d*)", text)
+    if m:
+        return m.group(1).replace(",", "")
+    nums = re.findall(r"[\d,]+\.?\d*", text)
+    return nums[-1].replace(",", "") if nums else None
+
+def normalize(answer):
+    # TODO: '24.' 과 '24' 가 같은 표가 되게 고치기
+    return answer
+
+outputs = ["... The answer is 24.", "... The answer is 24", "... The answer is 24.",
+           "... The answer is 27.", "... The answer is 24"]
+
+answers = [normalize(extract_answer(t)) for t in outputs]
+votes = Counter(answers)
+best, n = votes.most_common(1)[0]
+print("answers:", answers)
+print("votes:", dict(votes))
+print("best:", best, "confidence:", n / len(answers))
+</textarea>
+<button type="button" class="ls-btn" data-play-run>실행 (⌘+Enter)</button>
+<button type="button" class="ls-btn" data-play-submit>코드 제출</button>
+<pre class="ls-out ls-play-out"></pre>
+</div>

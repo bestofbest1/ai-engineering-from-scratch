@@ -321,11 +321,33 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Study additions: ask box and playground */
+.ls-ask { margin: 48px 0 24px; padding-top: 16px; border-top: 1px dashed var(--ink-mute); }
+.ls-ask textarea, .ls-play textarea, textarea[data-answer] {
+  width: 100%; box-sizing: border-box; min-height: 72px; padding: 10px;
+  font: 14px/1.5 var(--font-mono); color: inherit; background: transparent;
+  border: 1px solid var(--ink-mute); border-radius: 4px; resize: vertical;
+}
+.ls-play textarea { min-height: 260px; tab-size: 4; }
+.ls-btn {
+  margin-top: 8px; margin-right: 8px; padding: 6px 14px; cursor: pointer;
+  font: 13px var(--font-mono); color: inherit; background: transparent;
+  border: 1px solid var(--blueprint); border-radius: 4px;
+}
+.ls-btn:hover { background: var(--blueprint-tint); }
+.ls-play-out { min-height: 2em; white-space: pre-wrap; }
+.ls-answer { border-left: 3px solid var(--blueprint); padding: 4px 0 4px 14px; margin: 12px 0; }
 </style>
 </head>
 <body>
 <main class="ls-page">
 {{CONTENT}}
+<section class="ls-ask" aria-label="튜터에게 질문">
+  <p class="ls-card-label">이 화면에 대해 질문하기</p>
+  <textarea placeholder="궁금한 점을 적고 보내기를 누르세요. 답은 이 화면에 올라옵니다."></textarea>
+  <button type="button" class="ls-btn" data-ask-send>보내기</button>
+</section>
 </main>
 <script>
 (function () {

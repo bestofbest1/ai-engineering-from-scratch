@@ -17,7 +17,7 @@ const isScreenName = (n) => SCREEN_NAME_RE.test(n);
 export const redact = (text) => String(text).replace(/key=[0-9a-f]{16,}/gi, 'key=...');
 export const urlHost = (h) => (h && h.includes(':') && !h.startsWith('[') ? `[${h}]` : h);
 const ASSET_RE = /^\/(?:s\/)?(lesson-figures|figure-manifest|figures(?:-[a-z0-9-]+)?)\.js$/;
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://aiengineeringfromscratch.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://aiengineeringfromscratch.com; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://aiengineeringfromscratch.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://aiengineeringfromscratch.com; connect-src 'self' https://cdn.jsdelivr.net; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
 function sessionPaths(dir) {
   const state = path.join(dir, 'state');
@@ -74,11 +74,11 @@ function screenTitle(file, name) {
     return name;
   }
   const clean = (raw) => raw.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  const head = /<h[12][^>]*>([\s\S]*?)<\/h[12]>/i.exec(body);
-  let text = head ? clean(head[1]) : '';
+  const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(body);
+  let text = titleTag ? clean(titleTag[1]) : '';
   if (!text) {
-    const titleTag = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(body);
-    text = titleTag ? clean(titleTag[1]) : '';
+    const head = /<h[12][^>]*>([\s\S]*?)<\/h[12]>/i.exec(body);
+    text = head ? clean(head[1]) : '';
   }
   return text || name;
 }
@@ -101,7 +101,7 @@ function listScreens(dir) {
     } catch {}
     return { name, title: screenTitle(full, name), mtime };
   });
-  rows.sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name));
+  rows.sort((a, b) => a.name.localeCompare(b.name));
   return rows;
 }
 
@@ -691,7 +691,7 @@ export function createServer(opts = {}) {
           const st = fs.statSync(full);
           return { name, mtime: st.mtimeMs, size: st.size };
         })
-        .sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name));
+        .sort((a, b) => a.name.localeCompare(b.name));
     } catch {
       rows = [];
     }
@@ -900,7 +900,7 @@ export function createServer(opts = {}) {
       }
       let body;
       try {
-        body = await readBody(req, 8192);
+        body = await readBody(req, 24576);
       } catch (e) {
         return send(res, e.code === 413 ? 413 : 400, e.code === 413 ? 'too large' : 'bad body', { 'Content-Type': 'text/plain; charset=utf-8', ...extra });
       }
@@ -915,7 +915,7 @@ export function createServer(opts = {}) {
       }
       const evt = {};
       for (const k of EVENT_KEYS) {
-        if (typeof obj[k] === 'string') evt[k] = obj[k].slice(0, 500);
+        if (typeof obj[k] === 'string') evt[k] = obj[k].slice(0, k === 'text' ? 6000 : 500);
       }
       if (typeof obj.step === 'number' && Number.isFinite(obj.step)) evt.step = obj.step;
       else if (typeof obj.step === 'string') evt.step = obj.step.slice(0, 500);
