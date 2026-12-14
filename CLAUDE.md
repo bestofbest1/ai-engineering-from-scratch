@@ -22,4 +22,5 @@
 - 레슨을 다 끝내면 Progress log에 기록하고 `## 진행 중` 섹션의 줄을 지운다(제목만 남긴다).
 - 진도를 바꾸거나 화면을 새로 쓰면 바로 커밋하고 push한다:
   `git add LEARNING.md && git add -f .lesson-screen/screens && git commit -m "study: <lesson> 진도" && git push origin study`
+- 안전망: Stop hook(`.claude/settings.json` → `scripts/study-autopush.sh`)이 응답이 끝날 때마다 LEARNING.md와 화면 변경을 자동 커밋·push한다.
 - 원본 업데이트를 받을 때: `git fetch upstream && git merge upstream/main`
