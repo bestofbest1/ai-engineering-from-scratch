@@ -71,25 +71,42 @@ A:</pre>
 <p>코드를 나란히 놓고 보면 짝이 맞습니다. <code>example_prompt</code>는 for 문 안쪽 두 줄, <code>suffix</code>는 맨 끝의 <code>Q: {question}\nA:</code>, <code>examples</code>는 우리가 넘긴 예시 목록입니다.</p>
 </div>
 
-<h2 class="ls-step">3단계 · 그럼 라이브러리를 왜 쓰나</h2>
+<h2 class="ls-step">3단계 · 그럼 라이브러리를 왜 쓰나: 예시를 "고르는" 일</h2>
 <div class="ls-explain">
-<p>예시가 1~3개일 때는 직접 짠 for 문이 더 짧고 알아보기 쉽습니다. 라이브러리가 값을 하는 건 예시를 <b>고르는</b> 일이 붙을 때입니다.</p>
-<p>예를 들어 예시가 100개 쌓여 있고, 매 질문마다 그중 <b>가장 비슷한 3개</b>만 골라 넣고 싶다고 해 봅시다. Concept 1/3에서 "무작위보다 비슷한 예시가 5~15% 낫다"고 했던 그 방법입니다. 직접 하려면 이런 일을 다 짜야 합니다.</p>
+<p>지금까지는 예시를 우리가 정해서 넣었습니다. <code>examples[:3]</code>, 즉 목록의 앞에서 3개를 그냥 썼습니다. 질문이 무엇이든 늘 같은 3개입니다.</p>
+<p>그런데 Concept 1/3에서 "예시는 무작위보다 <b>새 질문과 비슷한 것</b>을 넣는 게 5~15% 낫다"고 했습니다. 그러려면 질문이 올 때마다 예시 목록에서 비슷한 것을 골라야 합니다. 이 "고르는 함수"를 LangChain에서는 <b>example selector</b>라고 부릅니다. 하는 일은 하나입니다: <b>질문을 받아서, 넣을 예시 목록을 돌려준다.</b></p>
+<p>직접 확인해 보려고, 가장 단순한 고르는 방법으로 실제로 돌려 봤습니다. 새 질문과 각 예시 질문에 <b>같은 단어가 얼마나 겹치는지</b>로 점수를 매기고, 점수 높은 2개를 고릅니다.</p>
 </div>
-<table class="ls-vars">
-  <tr><th>순서</th><th>직접 짤 때 해야 하는 일</th></tr>
-  <tr><td>1</td><td>예시 100개의 질문을 embedding 모델에 보내서 숫자 벡터 100개를 받아 둔다</td></tr>
-  <tr><td>2</td><td>새 질문이 오면 그것도 벡터로 바꾼다</td></tr>
-  <tr><td>3</td><td>새 질문 벡터와 예시 벡터 100개의 거리를 모두 계산한다</td></tr>
-  <tr><td>4</td><td>가장 가까운 3개를 골라 위의 for 문에 넘긴다</td></tr>
-</table>
+<pre class="ls-out">새 질문: A farmer's chickens lay 20 eggs per day. He keeps 5 eggs and sells the rest for $3 each.
+         How much does he earn per day?
+
+예시 0 (Janet의 오리 알)   점수 0.192   겹친 단어 day, eggs, lay, sells    ← 1등
+예시 1 (가운 옷감)          점수 0.000   겹친 단어 없음
+예시 2 (집 수리 투자)        점수 0.000   겹친 단어 없음
+예시 3 (편지 페이지 수)      점수 0.000   겹친 단어 없음
+예시 4 (Wendi의 닭 모이)     점수 0.050   겹친 단어 chickens, day            ← 2등</pre>
 <div class="ls-explain">
-<p>LangChain에서는 이 네 단계가 한 줄입니다. 그리고 <code>FewShotPromptTemplate</code>에 <code>examples</code> 대신 이 selector를 넘기면, 질문마다 자동으로 골라서 찍어 줍니다.</p>
+<p>닭과 달걀을 파는 질문에는 오리 알을 파는 예시와 닭 모이 예시가 뽑혔습니다. 옷감, 집, 편지 예시는 빠졌습니다. 같은 질문이라도 예시 목록에서 <b>질문에 맞는 것만</b> 골라 넣게 된 것입니다.</p>
+<p>이 고르는 함수를 LangChain에 끼우는 방법은, <code>FewShotPromptTemplate</code>에 고정된 <code>examples</code> 목록 대신 <code>example_selector</code>를 넘기는 것입니다. 그러면 <code>format()</code>을 부를 때마다 selector가 먼저 예시를 고르고, 고른 것만 찍어서 이어 붙입니다.</p>
 </div>
-<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=3)
-few_shot_prompt = FewShotPromptTemplate(example_selector=selector, example_prompt=example_prompt,
-                                        suffix="Q: {input}\nA:", input_variables=["input"])</code></pre>
-<p class="ls-note">이 부분은 embedding API 키가 필요해서 실행하지 않았습니다.</p>
+<div class="ls-card"><p class="ls-card-label">실제로 돌린 코드 (langchain-core 1.9.4)</p>
+<pre><code>class WordOverlapSelector(BaseExampleSelector):
+    def select_examples(self, input_variables):           # 질문을 받아서
+        q = input_variables["input"]
+        return sorted(self.examples, key=lambda ex: score(q, ex), reverse=True)[:2]   # 예시 2개를 돌려줌
+
+prompt = FewShotPromptTemplate(
+    example_selector=WordOverlapSelector(examples),       # examples=... 대신
+    example_prompt=example_prompt,
+    suffix="Q: {input}\nA:", input_variables=["input"])
+
+prompt.format(input=question)
+# → 만들어진 prompt 안의 예시: Janet의 오리 알, Wendi의 닭 모이, 그리고 새 질문</code></pre></div>
+<div class="ls-explain">
+<p>단어 겹침 방식에는 약점이 있습니다. 질문에 "hens"(암탉)라고 쓰면 "chickens"와 글자가 달라서 겹친 단어로 안 잡힙니다. 그래서 실무에서는 <b>단어가 아니라 뜻이 비슷한지</b>를 재는 embedding을 씁니다. LangChain의 <code>SemanticSimilarityExampleSelector</code>가 그것이고, 위 코드에서 고르는 기준만 embedding 거리로 바뀝니다(embedding은 11/04 레슨에서 배웁니다).</p>
+</div>
+<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=2)</code></pre>
+<p class="ls-note">이 한 줄은 embedding API 키가 필요해서 실행하지 않았습니다. 위의 단어 겹침 selector는 실제 실행 결과입니다.</p>
 
 <h2 class="ls-step">4단계 · DSPy는 방향이 다르다</h2>
 <div class="ls-explain">
