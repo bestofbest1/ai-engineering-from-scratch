@@ -105,13 +105,50 @@
     var psub = t.closest('[data-play-submit]');
     if (psub) {
       var pb = psub.closest('[data-play]');
-      var code = pb.querySelector('textarea').value;
+      var code = playCode(pb);
       var out = pb.querySelector('.ls-play-out').textContent;
       send({ type: 'note', question: 'play:' + pb.getAttribute('data-play'), text: 'CODE:\n' + code + '\n\nOUTPUT:\n' + out }).then(function (ok) {
         status(pb, sentMsg(ok));
       });
     }
   });
+
+  // Code editor for playgrounds: CodeMirror 5 with Python mode, line numbers.
+  var CM = 'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/';
+  function playCode(box) {
+    return box._cm ? box._cm.getValue() : box.querySelector('textarea').value;
+  }
+  function loadCss(href) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l);
+  }
+  function loadJs(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+  }
+  function initEditors() {
+    var boxes = document.querySelectorAll('[data-play]');
+    if (!boxes.length) return;
+    loadCss(CM + 'lib/codemirror.css');
+    loadJs(CM + 'lib/codemirror.js').then(function () {
+      return Promise.all([loadJs(CM + 'mode/python/python.js'), loadJs(CM + 'addon/edit/matchbrackets.js')]);
+    }).then(function () {
+      boxes.forEach(function (box) {
+        var ta = box.querySelector('textarea');
+        box._cm = window.CodeMirror.fromTextArea(ta, {
+          mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
+          viewportMargin: Infinity,
+          extraKeys: {
+            Tab: function (cm) { cm.replaceSelection('    '); },
+            'Cmd-Enter': function () { runPlay(box); },
+            'Ctrl-Enter': function () { runPlay(box); },
+          },
+        });
+      });
+    }).catch(function () { /* plain textarea still works */ });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initEditors);
+  else initEditors();
 
   var PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
   var pyReady = null;
@@ -129,7 +166,7 @@
   }
   function runPlay(box) {
     var out = box.querySelector('.ls-play-out');
-    var code = box.querySelector('textarea').value;
+    var code = playCode(box);
     out.textContent = 'Python 준비 중... (처음 한 번은 몇 초 걸립니다)';
     loadPy().then(function (py) {
       var buf = [];
