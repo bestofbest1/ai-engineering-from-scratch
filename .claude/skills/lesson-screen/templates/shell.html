@@ -277,7 +277,12 @@ iframe {
   }
 
   function update(list) {
+    // Reload the open screen when its file changed (an answer was added to it).
+    var before = current && screens.find(function (s) { return s.name === current; });
+    var after = current && (list || []).find(function (s) { return s.name === current; });
+    var changed = before && after && before.mtime !== after.mtime;
     screens = list || [];
+    if (changed && pinned) show(current);
     renderEmpty();
     var last = latest();
     if (!pinned && last) show(last.name);
