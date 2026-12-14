@@ -1,0 +1,39 @@
+<p class="ls-eyebrow">Phase 11 · Lesson 02 · Build it 2/3</p>
+<p class="ls-lead">5번 풀고, 답만 뽑아, 다수결</p>
+<ol class="ls-rail">
+  <li class="is-done">Frame</li>
+  <li class="is-done">Concept</li>
+  <li class="is-now">Build it</li>
+  <li>Use it</li>
+  <li>Quiz</li>
+</ol>
+
+<pre class="mermaid">
+graph LR
+  P["같은 prompt"] --> C1["호출 1"] --> A1["24"]
+  P --> C2["호출 2"] --> A2["24"]
+  P --> C3["호출 3"] --> A3["24"]
+  P --> C4["호출 4"] --> A4["27"]
+  P --> C5["호출 5"] --> A5["24"]
+  A1 --> V["다수결: 24 → 4표, 27 → 1표"]
+  A2 --> V
+  A3 --> V
+  A4 --> V
+  A5 --> V
+</pre>
+
+<div class="ls-trace">
+  <pre class="ls-code"><code><span class="ls-line">for _ in range(5):</span>
+<span class="ls-line">    text = call_llm(..., temperature=0.7)</span>
+<span class="ls-line">    answers.append(extract_answer(text))</span>
+<span class="ls-line is-now">best = Counter(answers).most_common(1)[0][0]</span></code></pre>
+  <pre class="ls-out">votes: {'24.': 4, '27.': 1}
+best: 24.   confidence: 4 / 5 = 0.8</pre>
+</div>
+
+<div class="ls-chips">
+  <span class="ls-chip">호출 <b>5번</b></span>
+  <span class="ls-chip">temperature <b>0.7</b></span>
+  <span class="ls-chip">confidence <b>0.8</b></span>
+</div>
+<p class="ls-note">Concept 2/3의 사과 풀이 5개를 가짜 client에 넣고 실제 함수로 실행한 값.</p>

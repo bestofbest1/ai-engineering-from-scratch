@@ -1,0 +1,30 @@
+<p class="ls-eyebrow">Phase 11 · Lesson 02 · Build it 3/3 · 실행해서 찾은 함정</p>
+<p class="ls-lead">마침표 하나로 같은 답이 다른 표가 된다</p>
+<ol class="ls-rail">
+  <li class="is-done">Frame</li>
+  <li class="is-done">Concept</li>
+  <li class="is-now">Build it</li>
+  <li>Use it</li>
+  <li>Quiz</li>
+</ol>
+
+<div class="ls-compare">
+  <div class="ls-card"><p class="ls-card-label">모델 출력 끝</p>
+<pre><code>"... The answer is 24."
+"... The answer is 24"
+"... The answer is 24."
+"... The answer is 27."
+"... The answer is 24"</code></pre></div>
+  <div class="ls-card"><p class="ls-card-label">extract_answer 결과로 센 표</p>
+<pre><code>'24.' : 2표
+'24'  : 2표
+'27.' : 1표</code></pre></div>
+</div>
+
+<div class="ls-chips">
+  <span class="ls-chip">실제로 24인 답 <b>4/5</b></span>
+  <span class="ls-chip">코드가 낸 confidence <b>0.4</b></span>
+</div>
+
+<p class="ls-big"><b>교훈:</b> 표를 세기 전에 답을 같은 모양으로 정리한다. 예: <code>float(answer.rstrip('.'))</code></p>
+<p class="ls-note">레슨 본문에는 없음. 정규식 [\d,]+\.?\d* 가 문장 끝 마침표까지 잡아서 생김. 실제 실행 결과.</p>
