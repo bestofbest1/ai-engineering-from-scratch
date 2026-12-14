@@ -15,6 +15,11 @@
 <p class="ls-note">고른 뒤 아래 "제출"을 누르세요. 이유도 한 줄 적으면 좋습니다.</p>
 <textarea data-answer="temp0-why" placeholder="이유 (선택)"></textarea>
 <div><button type="button" class="ls-btn" data-submit>제출</button></div>
+<div class="ls-answer">
+<p><b>고른 답 A · 정답</b></p>
+<p>temperature 0이면 매번 확률이 가장 높은 token을 고르므로, 같은 prompt는 (거의) 같은 풀이를 냅니다. votes = <code>{'24': 5}</code> 처럼 한 칸에 몰리고 confidence는 늘 1.0입니다.</p>
+<p>그러면 다수결은 비용만 5배이고 틀린 풀이를 잡아내지 못합니다. 풀이가 서로 달라야 실수가 표에서 갈려 묻히므로, 레슨은 0.7을 씁니다.</p>
+</div>
 
 <h2>코딩: 마침표 함정 고치기</h2>
 <p><code>normalize()</code>를 고쳐서 <b>votes가 {'24': 4, '27': 1}, confidence 0.8</b>이 되게 만드세요. 브라우저 안 Python이라 API 키 없이 돕니다.</p>
