@@ -1,52 +1,107 @@
-<title>11.02 Few-Shot·CoT · 5 Use It: LangChain, DSPy</title>
+<title>11.02 Few-Shot·CoT · 5 Use It: 라이브러리는 우리 코드와 같은 일을 할까?</title>
 <p class="ls-eyebrow">11.02 Few-Shot·CoT · 5 Use It</p>
-<p class="ls-lead">Build it에서 손으로 만든 것을 라이브러리가 대신 해 준다</p>
+<p class="ls-lead">LangChain의 FewShotPromptTemplate은 우리가 만든 build_cot_prompt()와 정말 같은 일을 할까? 직접 돌려서 확인해 보자.</p>
 
-<h2>1. few-shot prompt 조립 → LangChain FewShotPromptTemplate</h2>
-<div class="ls-compare">
-  <div class="ls-card"><p class="ls-card-label">Build it (직접)</p>
-<pre><code>for ex in examples[:3]:
-    example_text += f"Q: {ex['question']}\n"
-    example_text += f"A: {ex['reasoning']} The answer is {ex['answer']}.\n\n"
-user = f"{example_text}Q: {question}\nA:"</code></pre></div>
-  <div class="ls-card"><p class="ls-card-label">LangChain</p>
-<pre><code>example_prompt = PromptTemplate(
+<div class="ls-explain">
+<p>Build it에서 우리는 <code>build_cot_prompt()</code>라는 함수를 직접 썼습니다. 하는 일은 단순했습니다. 풀이가 적힌 예시들을 "Q: ... A: ..." 모양으로 이어 붙이고, 맨 끝에 새 문제와 빈 <code>A:</code>를 붙여서 모델에게 보낼 글자 하나를 만드는 것이었습니다.</p>
+<p>실무 코드에서는 이걸 직접 짜지 않고 LangChain의 <code>FewShotPromptTemplate</code>을 쓰는 경우가 많습니다. 이름이 거창해서 뭔가 대단한 걸 할 것 같지만, 정말 그런지 두 코드를 같은 입력으로 돌려서 나온 글자를 비교해 봤습니다.</p>
+</div>
+
+<h2 class="ls-step">1단계 · 두 코드를 같은 입력으로 실행</h2>
+<div class="ls-explain">
+<p>입력은 둘 다 같습니다. 예시는 레슨의 GSM8K 예시 중 첫 번째(Janet의 오리 알 문제) 1개, 새 문제는 Concept에서 본 사과 48개 문제입니다.</p>
+</div>
+
+<div class="ls-card"><p class="ls-card-label">우리가 Build it에서 만든 코드 (레슨 code/advanced_prompting.py)</p>
+<pre><code>def build_cot_prompt(question, examples, num_examples=3):
+    system = ("You are a precise math problem solver. "
+              "... state your final answer on the last line "
+              "in exactly this format: 'The answer is [number]'.")
+
+    example_text = ""
+    for ex in examples[:num_examples]:
+        example_text += f"Q: {ex['question']}\n"
+        example_text += f"A: {ex['reasoning']} The answer is {ex['answer']}.\n\n"
+
+    user = f"{example_text}Q: {question}\nA:"
+    return system, user
+
+
+system, user = build_cot_prompt(question, examples, num_examples=1)
+print(user)</code></pre></div>
+
+<div class="ls-card"><p class="ls-card-label">LangChain (langchain-core 1.9.4를 실제로 설치해서 실행)</p>
+<pre><code>from langchain_core.prompts import FewShotPromptTemplate, PromptTemplate
+
+# 예시 하나를 어떤 모양으로 찍을지 = 위 코드의 for 문 안쪽 두 줄
+example_prompt = PromptTemplate(
     input_variables=["question", "reasoning", "answer"],
-    template="Q: {question}\nA: {reasoning} The answer is {answer}.")
-few_shot = FewShotPromptTemplate(
-    examples=examples, example_prompt=example_prompt,
-    suffix="Q: {input}\nA: Let's think step by step.",
-    input_variables=["input"])
-chain = few_shot | ChatOpenAI(temperature=0.7)</code></pre></div>
+    template="Q: {question}\nA: {reasoning} The answer is {answer}.",
+)
+
+# 예시 목록 + 맨 끝에 붙일 새 문제 = 위 코드의 user = f"...Q: {question}\nA:"
+few_shot_prompt = FewShotPromptTemplate(
+    examples=examples,
+    example_prompt=example_prompt,
+    suffix="Q: {input}\nA:",
+    input_variables=["input"],
+)
+
+print(few_shot_prompt.format(input=question))</code></pre></div>
+
+<h2 class="ls-step">2단계 · 나온 글자 비교</h2>
+<div class="ls-explain">
+<p>두 코드가 출력한 글자는 <b>한 글자도 다르지 않았습니다</b>. 아래가 실제 출력이고, 두 코드 모두 이것을 만듭니다.</p>
+</div>
+<pre class="ls-out">Q: Janet's ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes
+   muffins for her friends every day with four. She sells every remaining egg at the farmers'
+   market for $2. How much does she make every day at the farmers' market?
+A: Janet's ducks lay 16 eggs per day. She eats 3 and bakes with 4, using 3 + 4 = 7 eggs.
+   So she has 16 - 7 = 9 eggs left. She sells each for $2, so she makes 9 * 2 = $18 per day.
+   The answer is 18.
+
+Q: A store has 48 apples. They sell 1/3 on Monday and 1/4 of the rest on Tuesday. How many are left?
+A:</pre>
+<p class="ls-note">비교 결과: same text = True (빈 줄 제외). 긴 줄은 화면에서 읽기 쉽게 줄만 바꿔 표시.</p>
+
+<div class="ls-explain">
+<p>즉 <code>FewShotPromptTemplate</code>은 마법이 아니라 <b>"예시를 정해진 모양으로 찍어서 이어 붙이는 일"</b>을 해 주는 도구입니다. 우리가 for 문으로 한 일과 똑같습니다.</p>
+<p>코드를 나란히 놓고 보면 짝이 맞습니다. <code>example_prompt</code>는 for 문 안쪽 두 줄, <code>suffix</code>는 맨 끝의 <code>Q: {question}\nA:</code>, <code>examples</code>는 우리가 넘긴 예시 목록입니다.</p>
 </div>
 
-<h2>2. 비슷한 예시 고르기 → SemanticSimilarityExampleSelector</h2>
-<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=3)</code></pre>
-<p>Concept 1/3의 "무작위보다 비슷한 예시"를 embedding으로 해 줍니다. Build it 코드는 그냥 앞에서 3개(<code>examples[:3]</code>)를 썼습니다.</p>
-
-<h2>3. CoT + 다수결 → DSPy</h2>
-<div class="ls-compare">
-  <div class="ls-card"><p class="ls-card-label">Build it (직접)</p>
-<pre><code>build_cot_prompt(...)          # CoT 지시 + 예시
-self_consistency_solve(n=5)    # 5번 호출 + Counter</code></pre></div>
-  <div class="ls-card"><p class="ls-card-label">DSPy</p>
-<pre><code>solve = dspy.ChainOfThought("question -> answer")
-dspy.majority([solve(question=q) for _ in range(5)],
-              field="answer")</code></pre></div>
+<h2 class="ls-step">3단계 · 그럼 라이브러리를 왜 쓰나</h2>
+<div class="ls-explain">
+<p>예시가 1~3개일 때는 직접 짠 for 문이 더 짧고 알아보기 쉽습니다. 라이브러리가 값을 하는 건 예시를 <b>고르는</b> 일이 붙을 때입니다.</p>
+<p>예를 들어 예시가 100개 쌓여 있고, 매 질문마다 그중 <b>가장 비슷한 3개</b>만 골라 넣고 싶다고 해 봅시다. Concept 1/3에서 "무작위보다 비슷한 예시가 5~15% 낫다"고 했던 그 방법입니다. 직접 하려면 이런 일을 다 짜야 합니다.</p>
 </div>
-<p>DSPy는 prompt 문장을 직접 쓰지 않고 "입력 → 출력" 모양만 정합니다. 풀이 지시와 예시는 DSPy가 만들고, 최적화까지 해 줍니다.</p>
-
-<h2>한눈에</h2>
 <table class="ls-vars">
-  <tr><th>기능</th><th>직접 (이 레슨)</th><th>LangChain</th><th>DSPy</th></tr>
-  <tr><td>prompt 형식</td><td>완전 통제</td><td>템플릿</td><td>자동</td></tr>
-  <tr><td>다수결</td><td>직접 투표</td><td>직접</td><td><code>dspy.majority</code></td></tr>
-  <tr><td>예시 고르기</td><td>직접</td><td><code>ExampleSelector</code></td><td><code>BootstrapFewShot</code></td></tr>
-  <tr><td>Tree-of-Thought</td><td>직접 탐색</td><td>커뮤니티 체인</td><td>없음</td></tr>
+  <tr><th>순서</th><th>직접 짤 때 해야 하는 일</th></tr>
+  <tr><td>1</td><td>예시 100개의 질문을 embedding 모델에 보내서 숫자 벡터 100개를 받아 둔다</td></tr>
+  <tr><td>2</td><td>새 질문이 오면 그것도 벡터로 바꾼다</td></tr>
+  <tr><td>3</td><td>새 질문 벡터와 예시 벡터 100개의 거리를 모두 계산한다</td></tr>
+  <tr><td>4</td><td>가장 가까운 3개를 골라 위의 for 문에 넘긴다</td></tr>
 </table>
-<p class="ls-note">Ship It 결과물: outputs/prompt-reasoning-chain.md (few-shot CoT + 다수결 템플릿), outputs/skill-cot-patterns.md (어떤 추론 기법을 고를지 기준).</p>
+<div class="ls-explain">
+<p>LangChain에서는 이 네 단계가 한 줄입니다. 그리고 <code>FewShotPromptTemplate</code>에 <code>examples</code> 대신 이 selector를 넘기면, 질문마다 자동으로 골라서 찍어 줍니다.</p>
+</div>
+<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=3)
+few_shot_prompt = FewShotPromptTemplate(example_selector=selector, example_prompt=example_prompt,
+                                        suffix="Q: {input}\nA:", input_variables=["input"])</code></pre>
+<p class="ls-note">이 부분은 embedding API 키가 필요해서 실행하지 않았습니다.</p>
 
-<h2>질문</h2>
-<p>라이브러리를 써도 Build it에서 찾은 <b>마침표 함정</b>(답 정규화)은 여전히 우리가 챙겨야 할까요? 이유와 함께 한두 줄로 적어 주세요.</p>
+<h2 class="ls-step">4단계 · DSPy는 방향이 다르다</h2>
+<div class="ls-explain">
+<p>LangChain은 "prompt 글자를 조립하는 일"을 도와줍니다. 글자의 내용은 여전히 우리가 씁니다.</p>
+<p>DSPy는 아예 prompt 글자를 우리가 쓰지 않게 합니다. "질문을 받아서 답을 낸다"는 입출력 모양만 적으면, 풀이를 쓰라는 지시와 예시를 DSPy가 만들어 넣습니다. 그리고 여러 번 돌려서 다수결하는 것도 함수 하나로 제공합니다.</p>
+</div>
+<pre><code>solve = dspy.ChainOfThought("question -> answer")      # = build_cot_prompt + 모델 호출
+results = [solve(question=q) for _ in range(5)]        # = 5번 호출
+best = dspy.majority(results, field="answer")          # = Counter(answers).most_common(1)</code></pre>
+<p class="ls-note">DSPy도 모델 API가 필요해서 실행하지 않았습니다. 주석은 Build it 코드의 어느 부분에 해당하는지 표시.</p>
+
+<h2 class="ls-step">질문</h2>
+<div class="ls-explain">
+<p>마지막 줄 <code>dspy.majority(results, field="answer")</code>도 결국 답을 모아 표를 셉니다. 그렇다면 Build it에서 찾은 <b>마침표 함정</b>('24.'과 '24'가 다른 표가 되는 문제)은 라이브러리를 쓰면 저절로 사라질까요, 아니면 여전히 우리가 챙겨야 할까요? 이유와 함께 적어 주세요.</p>
+</div>
 <textarea data-answer="use-normalize" placeholder="답"></textarea>
 <div><button type="button" class="ls-btn" data-submit>제출</button></div>

@@ -59,7 +59,7 @@ body {
   line-height: 1.55;
 }
 .ls-page {
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 28px 24px 48px;
 }
@@ -192,8 +192,8 @@ pre {
 }
 .ls-compare {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: 1fr;
+  gap: 12px;
   margin: 14px 0;
 }
 .ls-compare .ls-card { margin: 0; }
@@ -381,6 +381,12 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 @keyframes ls-pulse { 50% { opacity: .25; } }
 .ls-answer.is-new { animation: ls-flash 2.4s ease-out; }
 @keyframes ls-flash { 0% { background: var(--blueprint-tint-strong); } 100% { background: transparent; } }
+
+/* Readable prose: explanation paragraphs */
+.ls-page > p, .ls-explain p { max-width: 78ch; line-height: 1.75; }
+.ls-explain { margin: 10px 0 18px; }
+.ls-step { margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--rule-soft); }
+pre code, .ls-code { white-space: pre; overflow-x: auto; }
 </style>
 </head>
 <body>
