@@ -131,15 +131,35 @@
     if (!boxes.length) return;
     loadCss(CM + 'lib/codemirror.css');
     loadJs(CM + 'lib/codemirror.js').then(function () {
-      return Promise.all([loadJs(CM + 'mode/python/python.js'), loadJs(CM + 'addon/edit/matchbrackets.js')]);
+      return Promise.all([loadJs(CM + 'mode/python/python.js'), loadJs(CM + 'addon/edit/matchbrackets.js'),
+        loadJs(CM + 'addon/edit/closebrackets.js'), loadJs(CM + 'addon/comment/comment.js')]);
     }).then(function () {
       boxes.forEach(function (box) {
         var ta = box.querySelector('textarea');
         box._cm = window.CodeMirror.fromTextArea(ta, {
-          mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
-          viewportMargin: Infinity,
+          mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false,
+          matchBrackets: true, autoCloseBrackets: true, viewportMargin: Infinity,
           extraKeys: {
-            Tab: function (cm) { cm.replaceSelection('    '); },
+            // Like VS Code: Tab indents a selection or moves to the next 4-space stop.
+            Tab: function (cm) {
+              if (cm.somethingSelected()) cm.indentSelection('add');
+              else cm.execCommand('insertSoftTab');
+            },
+            'Shift-Tab': function (cm) { cm.indentSelection('subtract'); },
+            Backspace: function (cm) {
+              // Inside leading spaces, delete back to the previous 4-space stop.
+              if (!cm.somethingSelected()) {
+                var c = cm.getCursor(), before = cm.getLine(c.line).slice(0, c.ch);
+                if (c.ch > 0 && /^ +$/.test(before)) {
+                  var n = ((c.ch - 1) % 4) + 1;
+                  cm.replaceRange('', { line: c.line, ch: c.ch - n }, c);
+                  return;
+                }
+              }
+              return window.CodeMirror.Pass;
+            },
+            'Cmd-/': 'toggleComment',
+            'Ctrl-/': 'toggleComment',
             'Cmd-Enter': function () { runPlay(box); },
             'Ctrl-Enter': function () { runPlay(box); },
           },
@@ -181,7 +201,7 @@
     }, function (err) { out.textContent = String(err.message || err); });
   }
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Tab' && e.target && e.target.matches && e.target.matches('[data-play] textarea')) {
+    if (e.key === 'Tab' && e.target && e.target.matches && e.target.matches('[data-play] textarea') && !e.target.closest('[data-play]')._cm) {
       e.preventDefault();
       var ta = e.target, a = ta.selectionStart;
       ta.value = ta.value.slice(0, a) + '    ' + ta.value.slice(ta.selectionEnd);
@@ -189,7 +209,7 @@
     }
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && e.target && e.target.closest) {
       var pb = e.target.closest('[data-play]');
-      if (pb) { e.preventDefault(); runPlay(pb); }
+      if (pb && !pb._cm) { e.preventDefault(); runPlay(pb); }
     }
   });
 
