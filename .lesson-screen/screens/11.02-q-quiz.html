@@ -33,3 +33,31 @@
 </div>
 
 <div><button type="button" class="ls-btn" data-submit>제출</button></div>
+<div class="ls-answer">
+<p><b>결과 2/3</b></p>
+<table class="ls-vars">
+  <tr><th>문제</th><th>고른 답</th><th>결과</th></tr>
+  <tr><td>1. ToT vs CoT</td><td>A</td><td>정답. CoT는 풀이 한 줄, ToT는 여러 갈래를 만들고 채점해서 고른다 (Build it 4/5에서 본 그대로)</td></tr>
+  <tr><td>2. 예시 고르기</td><td>B</td><td>정답. 양보다 질. 3~5개, 서로 다른 경우, 원하는 형식 그대로</td></tr>
+  <tr><td>3. CoT가 왜 통하나</td><td>A</td><td><b>오답. 정답은 D</b></td></tr>
+</table>
+
+<h2 class="ls-step">3번 다시 보기: "계산을 더 쓴다"와 "풀이를 다시 읽는다"의 차이</h2>
+<div class="ls-explain">
+<p>A가 그럴듯해 보이는 이유가 있습니다. CoT를 쓰면 실제로 계산량이 늘어나기 때문입니다. 그런데 늘어나는 방식이 A가 말하는 것과 다릅니다.</p>
+<p><b>A가 틀린 부분:</b> 모델은 token 하나를 만들 때마다 같은 크기의 계산(forward pass 한 번)을 합니다. CoT를 쓴다고 이 한 번의 계산이 더 커지거나 더 정확해지지 않습니다. token 하나당 계산은 CoT가 있든 없든 똑같습니다.</p>
+<p><b>D가 맞는 이유:</b> 달라지는 건 token의 <b>개수</b>와, 모델이 다음 token을 만들 때 <b>무엇을 보고 만드는지</b>입니다. 모델은 다음 token을 만들 때마다 지금까지 쓰인 글 전체(context)를 봅니다. 풀이를 쓰게 하면, 모델이 방금 자기가 쓴 풀이가 그 "지금까지 쓰인 글"에 들어갑니다.</p>
+<p>Concept에서 본 Roger 문제로 따라가 보겠습니다. "Roger는 공 5개가 있고, 3개들이 캔 2개를 산다. 몇 개?"</p>
+</div>
+<table class="ls-vars">
+  <tr><th></th><th>풀이 없이 (CoT 없음)</th><th>풀이를 쓰게 함 (CoT)</th></tr>
+  <tr><td>모델이 처음 쓰는 것</td><td>바로 답 "11"</td><td>"처음 5개."</td></tr>
+  <tr><td>그 다음</td><td>(끝)</td><td>"3개들이 캔 2개 = 6개." ← 이걸 쓸 때 "처음 5개"가 context에 있음</td></tr>
+  <tr><td>그 다음</td><td></td><td>"5 + 6 = 11." ← "5개"와 "6개"가 둘 다 context에 적혀 있음</td></tr>
+  <tr><td>답을 쓰는 순간 모델이 보고 있는 것</td><td>문제 글뿐. 5 + 2×3 계산 전체를 "11"이라는 token 하나를 고르는 순간 머릿속에서 끝내야 함</td><td>문제 글 + 자기가 쓴 "5", "6", "5 + 6 = 11". 답은 바로 앞 줄을 옮겨 적기만 하면 됨</td></tr>
+</table>
+<div class="ls-explain">
+<p>그래서 레슨의 표현대로, 중간 풀이 token이 context를 늘리고, 최종 답이 <b>모델 자신의 풀이를 보고(conditions on)</b> 만들어집니다. 모델의 지식이 바뀐 게 아니라, 한 번에 머릿속으로 할 일을 여러 번에 나눠 종이에 적어 가며 하게 된 것입니다. Frame 화면의 "연습장을 준다"가 이 뜻입니다.</p>
+<p><b>B, C가 틀린 이유:</b> 모델에 "꺼져 있다가 켜지는 숨은 능력"이나 "대화 중에 잠깐 바뀌는 가중치"는 없습니다. 대화 중에 바뀌는 건 context(입력 글)뿐이고, 가중치는 학습이 끝난 뒤 고정입니다.</p>
+</div>
+</div>
