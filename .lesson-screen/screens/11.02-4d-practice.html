@@ -65,3 +65,9 @@ print("best:", best, "confidence:", n / len(answers))
 <p>더 튼튼하게 하려면 숫자로 바꿔서 셉니다: <code>float(answer.rstrip("."))</code> → <code>24.0</code>, <code>2.5</code>. 그러면 <code>'24'</code>, <code>'24.0'</code>도 같은 표가 됩니다.</p>
 <p class="ls-note">위 에디터에서 outputs에 "... The answer is 2.5." 를 넣고 두 방식을 비교해 볼 수 있습니다.</p>
 </div>
+<div class="ls-answer">
+<p><b>두 번째 제출 · 통과</b> &nbsp; <code>return float(answer.rstrip("."))</code></p>
+<pre>votes: {24.0: 4, 27.0: 1}   best: 24.0   confidence: 0.8</pre>
+<p>가장 튼튼한 방법입니다. <code>'24.'</code>, <code>'24'</code>, <code>'24.0'</code>이 모두 <code>24.0</code> 한 표로 모이고, <code>'2.5'</code>도 그대로 2.5입니다.</p>
+<p class="ls-note">남은 경계: 답이 숫자가 아니면(None, "twenty") float가 오류를 냅니다. 실제 코드라면 try/except로 그 표는 버립니다.</p>
+</div>
