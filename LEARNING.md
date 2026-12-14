@@ -61,7 +61,6 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 | 2026-12-14 | 11/02-few-shot-cot | 2/3 | CoT가 왜 통하는지(풀이 token이 context가 됨)를 'token당 계산 증가'로 오해. ToT는 대략 이해, selector·DSPy 등 예고 없는 이름에 막힘 → 화면 방식 개편 |
 
 ## Review queue
-- 11/02-few-shot-cot: CoT가 정답률을 올리는 기전(중간 풀이 token이 다음 token의 context가 됨, token당 계산은 그대로)
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
