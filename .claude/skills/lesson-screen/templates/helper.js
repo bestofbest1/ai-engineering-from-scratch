@@ -81,6 +81,7 @@
       if (!text) { status(box, '질문을 입력해 주세요.'); return; }
       send({ type: 'note', question: 'ask', text: text }).then(function (ok) {
         status(box, sentMsg(ok));
+        if (ok) setPending(true);
         if (ok) ta.value = '';
       });
       return;
@@ -97,6 +98,7 @@
       });
       send({ type: 'note', question: 'submit', text: parts.join('\n') }).then(function (ok) {
         status(sub.parentNode, sentMsg(ok));
+        if (ok) setPending(true);
       });
       return;
     }
@@ -109,6 +111,7 @@
       var out = pb.querySelector('.ls-play-out').textContent;
       send({ type: 'note', question: 'play:' + pb.getAttribute('data-play'), text: 'CODE:\n' + code + '\n\nOUTPUT:\n' + out }).then(function (ok) {
         status(pb, sentMsg(ok));
+        if (ok) setPending(true);
       });
     }
   });
@@ -200,6 +203,7 @@
     try { localStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) {}
   }
   function restoreScroll() {
+    if (jumped) return;
     var y = loadState().scroll;
     if (typeof y === 'number') window.scrollTo(0, y);
   }
@@ -230,7 +234,45 @@
   window.addEventListener('scroll', function () {
     clearTimeout(scrollTimer); scrollTimer = setTimeout(saveState, 200);
   });
-  function boot() { restoreState(); initEditors(); }
+  // While the tutor works on a send, show a banner; when a new answer appears, jump to it.
+  var PEND_KEY = 'ls-pending:' + screen;
+  function answerCount() { return document.querySelectorAll('.ls-answer').length; }
+  function banner(show) {
+    var b = document.getElementById('ls-pending');
+    if (!show) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('div');
+    b.id = 'ls-pending';
+    b.setAttribute('role', 'status');
+    b.innerHTML = '<span class="ls-dot"></span>튜터가 확인하고 있어요. 답이 오면 이 화면에 표시하고 그 위치로 옮겨 드립니다.';
+    document.body.appendChild(b);
+  }
+  function setPending(on) {
+    try {
+      if (on) localStorage.setItem(PEND_KEY, JSON.stringify({ at: Date.now(), count: answerCount() }));
+      else localStorage.removeItem(PEND_KEY);
+    } catch (e) {}
+    banner(on);
+  }
+  function checkPending() {
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (e) {}
+    if (!p) return false;
+    if (Date.now() - p.at > 15 * 60 * 1000) { setPending(false); return false; }
+    var all = document.querySelectorAll('.ls-answer');
+    if (all.length > p.count) {
+      setPending(false);
+      var el = all[all.length - 1];
+      el.classList.add('is-new');
+      setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
+      return true;
+    }
+    banner(true);
+    return false;
+  }
+
+  function boot() { restoreState(); initEditors(); jumped = checkPending(); }
+  var jumped = false;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
