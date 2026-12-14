@@ -1,0 +1,64 @@
+<p class="ls-eyebrow">Phase 11 · Lesson 02 · Concept 2/3: 호출을 여러 번 하는 전략</p>
+<p class="ls-lead">여기부터는 prompt 한 줄이 아니라, 모델을 몇 번, 어떤 순서로 부르냐의 문제다.</p>
+<ol class="ls-rail">
+  <li class="is-done">Frame</li>
+  <li class="is-now">Concept</li>
+  <li>Build it</li>
+  <li>Use it</li>
+  <li>Quiz</li>
+</ol>
+
+<table class="ls-vars">
+  <tr><th>전략</th><th>호출 모양</th><th>호출 횟수</th></tr>
+  <tr><td>Self-consistency</td><td>같은 질문을 나란히 N번 → 다수결</td><td>N (보통 5)</td></tr>
+  <tr><td>Tree-of-Thought</td><td>갈래를 펼치고 점수 매겨 가지치기</td><td>10~40번 이상</td></tr>
+  <tr><td>ReAct</td><td>생각 → 도구 → 관찰을 반복</td><td>3~10번 이상</td></tr>
+</table>
+
+<h2>1. Self-consistency: 여러 번 풀고 다수결</h2>
+<p>CoT 풀이 하나에는 계산 실수가 섞일 수 있습니다. 그래서 <b>temperature &gt; 0</b>으로 같은 문제를 여러 번 풀게 합니다. 매번 다른 풀이가 나오고, 최종 답만 모아 다수결을 합니다.</p>
+<p>문제: 사과 48개. 월요일에 1/3을 팔고, 화요일에 남은 것의 1/4을 판다. 남은 개수는?</p>
+<table class="ls-vars">
+  <tr><th>풀이</th><th>계산 (레슨 원문의 값)</th><th>답</th></tr>
+  <tr><td>1</td><td>48 − 16 = 32 → 32 − 8 = 24</td><td>24</td></tr>
+  <tr><td>2</td><td>48의 1/3 = 16 → 남은 32 → 32의 1/4 = 8 → 32 − 8 = 24</td><td>24</td></tr>
+  <tr><td>3</td><td>48 / 3 = 16 판매 → 32 → 32 / 4 = 8 판매 → 24</td><td>24</td></tr>
+  <tr><td><b>4</b></td><td><b>48 − 12 = 36</b> → 36 − 9 = 27 (1/3을 12로 잘못 계산)</td><td><b>27</b></td></tr>
+  <tr><td>5</td><td>48 × 2/3 = 32 → 32 × 3/4 = 24</td><td>24</td></tr>
+</table>
+<p>표: 24가 4표, 27이 1표. 최종 답은 <b>24</b>입니다. 풀이 4의 실수가 다수결에서 묻힙니다.</p>
+<pre>answers = [24, 24, 24, 27, 24]          # N=5번 호출한 최종 답
+Counter(answers).most_common(1)         # → [(24, 4)]  답: 24</pre>
+<table class="ls-vars">
+  <tr><th>잘 듣는 경우</th><th>효과가 작은 경우</th></tr>
+  <tr><td>CoT 정확도가 60~85%인 모델. 실수가 자주 나지만 매번 같은 실수는 아님</td><td>이미 97%인 모델 (GPT-5: 97 → 98%). reasoning model은 내부에서 이미 여러 번 생각함</td></tr>
+</table>
+<p>대가: 비용과 시간이 N배. N=3이 다수결의 최소, N=5면 효과 대부분, N&gt;10은 거의 안 오릅니다.</p>
+
+<h2>2. Tree-of-Thought: 갈래를 펼치고 가지치기</h2>
+<p>CoT는 풀이 한 줄로 쭉 갑니다. ToT는 매 단계에서 후보를 여러 개 만들고, 점수를 매겨 유망한 갈래만 이어 갑니다.</p>
+<table class="ls-vars">
+  <tr><th>구성 요소</th><th>하는 일</th></tr>
+  <tr><td>Thought generation</td><td>다음 단계 후보를 여러 개 만든다</td></tr>
+  <tr><td>State evaluation</td><td>후보마다 점수를 매긴다 (LLM이 채점해도 됨)</td></tr>
+  <tr><td>Search</td><td>BFS나 DFS로 트리를 돌며 점수 낮은 갈래를 버린다</td></tr>
+</table>
+<p>Game of 24 (숫자 4개를 사칙연산으로 조합해 24 만들기, GPT-4): 일반 prompt 7.3%, CoT 4.0%, <b>ToT 74%</b>. 경우의 수가 넓은 문제에서는 한 줄 풀이가 오히려 손해입니다.</p>
+<p>호출 수 계산 (갈래 3개, 깊이 3): 3 + 9 + 27 = <b>39번</b>. 그래서 계획 세우기, 퍼즐처럼 "탐색할 곳은 넓지만 채점은 가능한" 문제에만 씁니다.</p>
+
+<h2>3. ReAct: 생각과 도구 호출을 번갈아</h2>
+<p>질문: 에펠탑이 있는 나라의 인구는?</p>
+<table class="ls-vars">
+  <tr><th>단계</th><th>종류</th><th>내용</th></tr>
+  <tr><td>1</td><td>Thought</td><td>에펠탑이 어느 나라에 있는지 찾아야 한다</td></tr>
+  <tr><td>2</td><td>Action</td><td>search("Eiffel Tower location")</td></tr>
+  <tr><td>3</td><td>Observation</td><td>Paris, France</td></tr>
+  <tr><td>4</td><td>Thought</td><td>이제 프랑스 인구가 필요하다</td></tr>
+  <tr><td>5</td><td>Action</td><td>search("France population 2024")</td></tr>
+  <tr><td>6</td><td>Observation</td><td>68.4 million</td></tr>
+  <tr><td>7</td><td>Answer</td><td>68.4 million</td></tr>
+</table>
+<p>모델이 기억에만 기대지 않고, 관찰한 실제 데이터로 풀이를 고칩니다. HotpotQA에서 CoT만 쓴 경우 29.4%, ReAct 35.1%.</p>
+<div class="ls-card"><p class="ls-card-label">이미 배운 것과 연결</p>
+<p>Action은 <b>11/09 function calling</b>으로 도구를 부르는 것이고, Thought → Action → Observation 반복은 <b>11/16 LangGraph</b>의 노드와 엣지 루프입니다. 모든 에이전트 프레임워크의 뼈대가 이 반복입니다.</p></div>
+<p class="ls-big">정확도가 더 필요하면 호출을 더 쓴다. 다수결(나란히), 탐색(트리), 도구(반복).</p>
