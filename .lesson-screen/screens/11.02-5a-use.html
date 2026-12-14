@@ -155,3 +155,9 @@ prompt.format(input=question)
 </div>
 <textarea data-answer="use-normalize" placeholder="답"></textarea>
 <div><button type="button" class="ls-btn" data-submit>제출</button></div>
+<div class="ls-answer">
+<p><b>답: "우리가 챙겨야 해" · 맞습니다.</b> 이유를 붙여 보면 이렇습니다.</p>
+<p><b>LangChain:</b> <code>FewShotPromptTemplate</code>은 prompt 글자를 만드는 데까지만 합니다. 답을 여러 번 받아 표를 세는 기능 자체가 없으니, 다수결과 정규화는 Build it처럼 우리 코드가 합니다.</p>
+<p><b>DSPy:</b> <code>dspy.majority</code>는 표를 세기 전에 답 글자를 정리하는 기본 처리(소문자로 바꾸고 문장부호를 지우는 것)를 한다고 알고 있습니다. 그렇다면 '24.'와 '24'는 같은 표가 됩니다. 다만 이건 제 기억에 기댄 추론이고, 이 컴퓨터에서 DSPy를 돌려 확인하지는 못했습니다.</p>
+<p>그래도 '24'와 '24.0', 'twenty-four'처럼 <b>숫자로는 같지만 글자가 다른 답</b>까지 같은 표로 묶어 줄지는 라이브러리마다 다릅니다. 그래서 결론은 같습니다: 라이브러리를 써도 <b>"답을 어떤 모양으로 맞춰서 셀지"는 우리가 정하고, 라이브러리가 실제로 어떻게 하는지 확인해야</b> 합니다.</p>
+</div>
