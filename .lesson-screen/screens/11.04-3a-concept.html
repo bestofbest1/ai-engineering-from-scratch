@@ -1,0 +1,64 @@
+<title>11.04 Embeddings · 3 The Concept (1/3) embedding이 실제로 어떻게 생겼고, 어떻게 비교하나</title>
+<p class="ls-eyebrow">11.04 Embeddings · 3 The Concept (1/3)</p>
+<p class="ls-lead">진짜 embedding 모델로 같은 티켓 5개를 다시 검색해 보자. 그리고 숫자 두 줄을 어떻게 "비슷하다"고 판단하는지 보자.</p>
+
+<div class="ls-card"><p class="ls-card-label">이 화면에 처음 나오는 이름</p>
+<table class="ls-vars">
+  <tr><th>이름</th><th>무엇인가</th><th>지금 알아야 하나</th></tr>
+  <tr><td>embedding model</td><td>글을 넣으면 embedding(숫자 목록)을 돌려주는 모델. LLM과 다른, 이 일만 하는 작은 모델</td><td>예</td></tr>
+  <tr><td>bge-small-en-v1.5</td><td>BAAI(중국 베이징 인공지능 연구원)가 공개한 무료 영어 embedding model. 숫자 384개를 만든다. 이 컴퓨터에 설치해서 API 키 없이 돌림</td><td>이름만. 이 화면의 실험 도구</td></tr>
+  <tr><td>dimension (차원)</td><td>embedding 숫자 목록의 길이. bge-small은 384, OpenAI text-embedding-3-small은 1536</td><td>예</td></tr>
+  <tr><td>cosine similarity</td><td>두 숫자 목록이 "같은 방향을 가리키는 정도"를 -1~1 사이 숫자 하나로 나타낸 것. 1에 가까울수록 비슷하다</td><td>예. 3단계에서 손으로 계산</td></tr>
+</table></div>
+
+<h2 class="ls-step">1단계 · embedding은 이렇게 생겼다 (실제 출력)</h2>
+<div class="ls-explain">
+<p>bge-small 모델에 "my payment didn't go through"를 넣으면 숫자 <b>384개</b>가 나옵니다. 앞의 5개만 보면 이렇습니다.</p>
+</div>
+<pre class="ls-out">[-0.0343, -0.0235, 0.0473, 0.0045, -0.0527, ... (379개 더)]</pre>
+<div class="ls-explain">
+<p>숫자 하나하나에 "이건 결제에 관한 칸" 같은 이름은 없습니다. 사람이 읽을 수 있는 값이 아닙니다. 쓸모는 <b>다른 글의 384개 숫자와 비교할 때</b> 생깁니다. 모델은 뜻이 비슷한 글이면 384개 숫자도 비슷한 모양이 되도록 학습되어 있습니다.</p>
+</div>
+
+<h2 class="ls-step">2단계 · 같은 티켓 5개로 다시 검색 (실제 실행)</h2>
+<div class="ls-card"><p class="ls-card-label">코드 (fastembed 라이브러리로 bge-small 실행)</p>
+<pre><code>from fastembed import TextEmbedding
+import numpy as np
+
+model = TextEmbedding("BAAI/bge-small-en-v1.5")
+query = "my payment didn't go through"
+vectors = list(model.embed([query] + tickets))      # 질문 1개 + 티켓 5개 → 숫자 384개짜리 6줄
+q = vectors[0]
+
+for ticket, v in zip(tickets, vectors[1:]):
+    print(round(float(np.dot(q, v)), 4), ticket)     # 질문과 티켓의 비슷한 정도 (3단계에서 설명)</code></pre></div>
+<table class="ls-vars">
+  <tr><th>순위</th><th>점수</th><th>티켓</th><th>keyword search 때 (Problem 화면)</th></tr>
+  <tr><td>1</td><td>0.7869</td><td>My charge was declined at checkout</td><td>공동 3등 (my만 겹침)</td></tr>
+  <tr><td>2</td><td>0.7569</td><td>My payment arrived on time, thanks</td><td>1등</td></tr>
+  <tr><td>3</td><td>0.7261</td><td>Billing error on my last invoice</td><td>공동 3등</td></tr>
+  <tr><td>4</td><td>0.6665</td><td>Transaction failed when I tried to upgrade</td><td>꼴찌 (0개)</td></tr>
+  <tr><td>5</td><td>0.4504</td><td>How do I change my password?</td><td>공동 3등</td></tr>
+</table>
+<div class="ls-explain">
+<p><b>나아진 점:</b> 단어가 하나도 안 겹치는 "charge was declined"가 1등이 됐습니다. 결제와 상관없는 비밀번호 문의는 0.45로 확실히 멀어졌습니다. 결제 관련 티켓 4개가 모두 0.67~0.79에 모였습니다. "결제에 관한 글인가"는 단어 없이도 알아본 것입니다.</p>
+<p><b>기대와 다른 점:</b> 정반대 뜻인 "결제 잘 됐어요"가 여전히 2등(0.7569)입니다. embedding은 <b>무슨 주제의 글인지</b>는 잘 잡지만, <b>"됐다/안 됐다" 같은 부정과 반대</b>는 약하게 반영하는 경우가 많습니다. 작은 모델일수록 더 그렇습니다. 그래서 실제 검색 서비스는 embedding으로 후보를 넓게 뽑은 뒤, 순서를 다시 매기는 단계(reranking, 11/06 RAG 레슨에서 다룸)를 붙이기도 합니다.</p>
+</div>
+
+<h2 class="ls-step">3단계 · "비슷한 정도"는 어떻게 계산하나: cosine similarity</h2>
+<div class="ls-explain">
+<p>384개는 손으로 계산하기 어려우니, 숫자 3개짜리 vector로 똑같은 계산을 해 보겠습니다. 숫자 목록을 "어느 방향을 가리키는 화살표"라고 생각하면, cosine similarity는 <b>두 화살표가 같은 방향을 가리키는 정도</b>입니다.</p>
+</div>
+<pre><code>cosine_similarity(a, b) = (a와 b를 칸끼리 곱해서 모두 더한 값) ÷ (a의 길이 × b의 길이)</code></pre>
+<table class="ls-vars">
+  <tr><th></th><th>a = [2, 1, 0], b = [4, 2, 0]</th><th>a = [2, 1, 0], c = [0, 1, 2]</th></tr>
+  <tr><td>칸끼리 곱해서 더하기 (dot product)</td><td>2×4 + 1×2 + 0×0 = <b>10</b></td><td>2×0 + 1×1 + 0×2 = <b>1</b></td></tr>
+  <tr><td>각 길이 (√ 제곱의 합)</td><td>√5 = 2.236, √20 = 4.472</td><td>√5 = 2.236, √5 = 2.236</td></tr>
+  <tr><td>cosine similarity</td><td>10 ÷ (2.236 × 4.472) = <b>1.0</b></td><td>1 ÷ (2.236 × 2.236) = <b>0.2</b></td></tr>
+  <tr><td>뜻</td><td>b는 a를 두 배 늘인 것. 길이는 달라도 <b>방향이 같아서</b> 1.0</td><td>다른 방향을 가리켜서 0.2</td></tr>
+</table>
+<div class="ls-explain">
+<p>왼쪽 예가 중요합니다. 길이가 두 배여도 방향이 같으면 1.0입니다. 짧은 질문과 긴 문서를 비교할 때 글 길이 차이에 휘둘리지 않는 이유가 이것입니다.</p>
+<p>그런데 2단계 코드는 나누기 없이 <code>np.dot(q, v)</code>, 즉 곱해서 더하기만 했습니다. bge-small이 내놓는 vector는 길이가 모두 <b>1</b>로 맞춰져 있어서(실제로 확인한 값: 1.0) 나눌 값이 1 × 1 = 1이기 때문입니다. 길이가 1로 맞춰진 vector끼리는 dot product와 cosine similarity가 같은 값입니다. OpenAI embedding도 길이를 1로 맞춰서 내줍니다.</p>
+</div>
+<p class="ls-note">점수와 vector 값은 이 컴퓨터에서 bge-small-en-v1.5를 실제로 돌린 결과. 3단계 숫자 계산도 실제 실행으로 확인.</p>
