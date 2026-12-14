@@ -45,9 +45,9 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 | 2026-10-12 | 11/03-structured-outputs | 5/5 | 웹앱(8787)에서 학습, 2026-12-13 옮겨 적음 |
 | 2026-10-13 | 11/09-function-calling | 5/5 | 웹앱(8787)에서 학습, 2026-12-13 옮겨 적음 |
 | 2026-10-09 | 11/16-langgraph-state-machines | 4/5 | 웹앱(8787)에서 학습, 2026-12-13 옮겨 적음 |
+| 2026-12-14 | 11/01-prompt-engineering | 3/3 | 터미널+lesson screen으로 다시 학습. LangChain을 wrapper로 본 이해가 맞았고, 회사별 클래스를 따로 써야 하는지(init_chat_model)를 궁금해함 |
 
 ## Review queue
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
-- 11/01-prompt-engineering | Concept, Build it, Use it 끝(lesson screen 04~08). 다음은 레슨 끝 퀴즈(Q3, Q4, Q5).
