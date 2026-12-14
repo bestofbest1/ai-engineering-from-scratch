@@ -253,7 +253,10 @@ table.ls-vars {
   border-bottom: 1px solid var(--rule-soft);
 }
 .ls-vars th { color: var(--ink-mute); font-weight: 500; }
-.ls-vars td { color: var(--blueprint); text-align: right; }
+/* Explanation tables read left to right in normal text; only code-trace tables keep blue right-aligned values. */
+.ls-vars td { color: var(--ink); text-align: left; vertical-align: top; line-height: 1.6; }
+.ls-vars { font-size: 0.86rem; }
+.ls-trace .ls-vars td { color: var(--blueprint); text-align: right; }
 .ls-trace .ls-out { grid-column: 1 / -1; }
 .ls-out {
   border-top: 1px dashed var(--rule-soft);
@@ -367,23 +370,17 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 .ls-play-out { min-height: 2em; white-space: pre-wrap; }
 .ls-answer { border-left: 3px solid var(--blueprint); padding: 4px 0 4px 14px; margin: 12px 0; }
 
-#ls-pending {
-  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
-  background: rgba(5, 8, 20, 0.72); backdrop-filter: blur(2px);
+.ls-answer-pending {
+  display: flex; align-items: center; gap: 12px; color: var(--ink-soft);
+  background: var(--blueprint-tint); border-radius: 4px; padding: 10px 14px;
 }
-.ls-pending-card {
-  text-align: center; padding: 28px 36px; max-width: 420px;
-  background: var(--bg-surface); border: 2px solid var(--blueprint); border-radius: 10px;
-  box-shadow: 0 10px 40px rgba(0,0,0,.5);
-}
-.ls-pending-title { font-size: 1.15rem; font-weight: 600; margin: 14px 0 6px; }
-.ls-pending-sub { font-size: .85rem; color: var(--ink-soft); margin: 0 0 14px; }
 .ls-spinner {
-  width: 38px; height: 38px; margin: 0 auto; border-radius: 50%;
-  border: 4px solid var(--blueprint-tint-strong); border-top-color: var(--blueprint);
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 3px solid var(--blueprint-tint-strong); border-top-color: var(--blueprint);
   animation: ls-spin .9s linear infinite;
 }
 @keyframes ls-spin { to { transform: rotate(360deg); } }
+.ls-btn:disabled { opacity: .45; cursor: not-allowed; }
 .ls-answer.is-new { animation: ls-flash 2.4s ease-out; }
 @keyframes ls-flash { 0% { background: var(--blueprint-tint-strong); } 100% { background: transparent; } }
 

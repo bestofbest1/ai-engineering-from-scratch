@@ -81,7 +81,7 @@
       if (!text) { status(box, '질문을 입력해 주세요.'); return; }
       send({ type: 'note', question: 'ask', text: text }).then(function (ok) {
         status(box, sentMsg(ok));
-        if (ok) setPending(true);
+        if (ok) setPending(true, 'ask');
         if (ok) ta.value = '';
       });
       return;
@@ -98,7 +98,7 @@
       });
       send({ type: 'note', question: 'submit', text: parts.join('\n') }).then(function (ok) {
         status(sub.parentNode, sentMsg(ok));
-        if (ok) setPending(true);
+        if (ok) setPending(true, 'submit:' + Array.prototype.indexOf.call(document.querySelectorAll('[data-submit]'), sub));
       });
       return;
     }
@@ -111,7 +111,7 @@
       var out = pb.querySelector('.ls-play-out').textContent;
       send({ type: 'note', question: 'play:' + pb.getAttribute('data-play'), text: 'CODE:\n' + code + '\n\nOUTPUT:\n' + out }).then(function (ok) {
         status(pb, sentMsg(ok));
-        if (ok) setPending(true);
+        if (ok) setPending(true, 'play:' + pb.getAttribute('data-play'));
       });
     }
   });
@@ -236,36 +236,52 @@
   });
   // While the tutor works on a send, show a banner; when a new answer appears, jump to it.
   var PEND_KEY = 'ls-pending:' + screen;
-  function answerCount() { return document.querySelectorAll('.ls-answer').length; }
-  function banner(show) {
+  function answerCount() { return document.querySelectorAll('.ls-answer:not(.ls-answer-pending)').length; }
+  // While the tutor works on a send, show a "checking" line right where the answer will appear.
+  function anchorEl(anchor) {
+    if (!anchor) return null;
+    if (anchor === 'ask') return document.querySelector('.ls-ask');
+    var m = /^submit:(\d+)$/.exec(anchor);
+    if (m) { var b = document.querySelectorAll('[data-submit]')[+m[1]]; return b ? b.parentNode : null; }
+    m = /^play:(.+)$/.exec(anchor);
+    if (m) return document.querySelector('[data-play="' + m[1] + '"]');
+    return null;
+  }
+  function banner(show, anchor) {
     var b = document.getElementById('ls-pending');
-    if (!show) { if (b) b.remove(); return; }
-    if (b) return;
-    // Full-screen overlay: blocks clicks so the same answer is not sent twice while the tutor works.
+    if (b) b.remove();
+    document.querySelectorAll('[data-submit], [data-play-submit], [data-ask-send]').forEach(function (x) { x.disabled = false; });
+    if (!show) return;
+    var at = anchorEl(anchor);
     b = document.createElement('div');
     b.id = 'ls-pending';
-    b.setAttribute('role', 'alertdialog');
-    b.setAttribute('aria-live', 'assertive');
-    b.innerHTML = '<div class="ls-pending-card"><div class="ls-spinner"></div>'
-      + '<p class="ls-pending-title">튜터가 확인하고 있어요</p>'
-      + '<p class="ls-pending-sub">보통 10~40초 걸립니다. 답이 오면 이 창이 닫히고 답 위치로 이동합니다.</p>'
-      + '<button type="button" class="ls-btn" data-pending-close>기다리지 않고 화면 보기</button></div>';
-    document.body.appendChild(b);
-    b.querySelector('[data-pending-close]').addEventListener('click', function () { b.remove(); });
+    b.className = 'ls-answer ls-answer-pending';
+    b.setAttribute('role', 'status');
+    b.setAttribute('aria-live', 'polite');
+    b.innerHTML = '<span class="ls-spinner"></span><span>튜터가 확인하고 있어요. 채점과 해설이 여기에 표시됩니다. (보통 10~40초)</span>';
+    // Put it after any answers already posted below the same button, where the new one will go.
+    var after = at;
+    while (after && after.nextElementSibling && after.nextElementSibling.classList.contains('ls-answer')) after = after.nextElementSibling;
+    if (at && at.classList.contains('ls-ask')) at.appendChild(b);
+    else if (after) after.parentNode.insertBefore(b, after.nextSibling);
+    else document.querySelector('.ls-page').appendChild(b);
+    // Same button cannot send twice while waiting.
+    var btn = at && (at.matches('[data-submit]') ? at : at.querySelector('[data-submit], [data-play-submit], [data-ask-send]'));
+    if (btn) btn.disabled = true;
   }
-  function setPending(on) {
+  function setPending(on, anchor) {
     try {
-      if (on) localStorage.setItem(PEND_KEY, JSON.stringify({ at: Date.now(), count: answerCount() }));
+      if (on) localStorage.setItem(PEND_KEY, JSON.stringify({ at: Date.now(), count: answerCount(), anchor: anchor || '' }));
       else localStorage.removeItem(PEND_KEY);
     } catch (e) {}
-    banner(on);
+    banner(on, anchor);
   }
   function checkPending() {
     var p = null;
     try { p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (e) {}
     if (!p) return false;
     if (Date.now() - p.at > 15 * 60 * 1000) { setPending(false); return false; }
-    var all = document.querySelectorAll('.ls-answer');
+    var all = document.querySelectorAll('.ls-answer:not(.ls-answer-pending)');
     if (all.length > p.count) {
       setPending(false);
       var el = all[all.length - 1];
@@ -273,7 +289,7 @@
       setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
       return true;
     }
-    banner(true);
+    banner(true, p.anchor);
     return false;
   }
 
