@@ -51,4 +51,4 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
-- 11/02-few-shot-cot | Frame, Concept 끝(Concept 2/3은 "완전히 흡수했는지 모르겠다"고 함 → 퀴즈 전에 짧게 다시 짚기). Build it 4a~4d 끝(예측 정답, normalize 코딩 통과). 4e ToT, 4f escalation 화면 올림. 다음은 Use it.
+- 11/02-few-shot-cot | Frame, Concept, Build it 끝(Concept 2/3, ToT 코드는 "100% 이해는 아님" → ToT 추적 화면 4e2 추가, 퀴즈 전에 짧게 다시 짚기). Use it 화면 5a 올림(정규화 질문 대기). 다음은 퀴즈.

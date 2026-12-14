@@ -1,0 +1,52 @@
+<title>11.02 Few-Shot·CoT · 5 Use It: LangChain, DSPy</title>
+<p class="ls-eyebrow">11.02 Few-Shot·CoT · 5 Use It</p>
+<p class="ls-lead">Build it에서 손으로 만든 것을 라이브러리가 대신 해 준다</p>
+
+<h2>1. few-shot prompt 조립 → LangChain FewShotPromptTemplate</h2>
+<div class="ls-compare">
+  <div class="ls-card"><p class="ls-card-label">Build it (직접)</p>
+<pre><code>for ex in examples[:3]:
+    example_text += f"Q: {ex['question']}\n"
+    example_text += f"A: {ex['reasoning']} The answer is {ex['answer']}.\n\n"
+user = f"{example_text}Q: {question}\nA:"</code></pre></div>
+  <div class="ls-card"><p class="ls-card-label">LangChain</p>
+<pre><code>example_prompt = PromptTemplate(
+    input_variables=["question", "reasoning", "answer"],
+    template="Q: {question}\nA: {reasoning} The answer is {answer}.")
+few_shot = FewShotPromptTemplate(
+    examples=examples, example_prompt=example_prompt,
+    suffix="Q: {input}\nA: Let's think step by step.",
+    input_variables=["input"])
+chain = few_shot | ChatOpenAI(temperature=0.7)</code></pre></div>
+</div>
+
+<h2>2. 비슷한 예시 고르기 → SemanticSimilarityExampleSelector</h2>
+<pre><code>selector = SemanticSimilarityExampleSelector.from_examples(examples, OpenAIEmbeddings(), k=3)</code></pre>
+<p>Concept 1/3의 "무작위보다 비슷한 예시"를 embedding으로 해 줍니다. Build it 코드는 그냥 앞에서 3개(<code>examples[:3]</code>)를 썼습니다.</p>
+
+<h2>3. CoT + 다수결 → DSPy</h2>
+<div class="ls-compare">
+  <div class="ls-card"><p class="ls-card-label">Build it (직접)</p>
+<pre><code>build_cot_prompt(...)          # CoT 지시 + 예시
+self_consistency_solve(n=5)    # 5번 호출 + Counter</code></pre></div>
+  <div class="ls-card"><p class="ls-card-label">DSPy</p>
+<pre><code>solve = dspy.ChainOfThought("question -> answer")
+dspy.majority([solve(question=q) for _ in range(5)],
+              field="answer")</code></pre></div>
+</div>
+<p>DSPy는 prompt 문장을 직접 쓰지 않고 "입력 → 출력" 모양만 정합니다. 풀이 지시와 예시는 DSPy가 만들고, 최적화까지 해 줍니다.</p>
+
+<h2>한눈에</h2>
+<table class="ls-vars">
+  <tr><th>기능</th><th>직접 (이 레슨)</th><th>LangChain</th><th>DSPy</th></tr>
+  <tr><td>prompt 형식</td><td>완전 통제</td><td>템플릿</td><td>자동</td></tr>
+  <tr><td>다수결</td><td>직접 투표</td><td>직접</td><td><code>dspy.majority</code></td></tr>
+  <tr><td>예시 고르기</td><td>직접</td><td><code>ExampleSelector</code></td><td><code>BootstrapFewShot</code></td></tr>
+  <tr><td>Tree-of-Thought</td><td>직접 탐색</td><td>커뮤니티 체인</td><td>없음</td></tr>
+</table>
+<p class="ls-note">Ship It 결과물: outputs/prompt-reasoning-chain.md (few-shot CoT + 다수결 템플릿), outputs/skill-cot-patterns.md (어떤 추론 기법을 고를지 기준).</p>
+
+<h2>질문</h2>
+<p>라이브러리를 써도 Build it에서 찾은 <b>마침표 함정</b>(답 정규화)은 여전히 우리가 챙겨야 할까요? 이유와 함께 한두 줄로 적어 주세요.</p>
+<textarea data-answer="use-normalize" placeholder="답"></textarea>
+<div><button type="button" class="ls-btn" data-submit>제출</button></div>
