@@ -1,0 +1,23 @@
+<title>11.02 Few-Shot·CoT · 4 Build It (5/5) escalation</title>
+<p class="ls-eyebrow">11.02 Few-Shot·CoT · 4 Build It · Step 5</p>
+<p class="ls-lead">싼 방법부터. 자신 없을 때만 비싼 방법으로 올라간다</p>
+
+<pre class="mermaid">
+graph LR
+  A["few-shot CoT 1번 · temperature 0"] --> B["다수결 5번 · temperature 0.7"]
+  B --> C{"confidence ≥ 0.8 · 그리고 두 답이 같음?"}
+  C -->|예| D["다수결 답 사용"]
+  C -->|아니오| E["Tree-of-Thought"]
+</pre>
+
+<table class="ls-vars">
+  <tr><th>상황 (가짜 client로 실행)</th><th>votes</th><th>결과</th><th>호출 수</th></tr>
+  <tr><td>A. 모델이 자신 있음</td><td><code>{'24': 5}</code></td><td>self_consistency · 24 · confidence 1.0</td><td><b>6</b></td></tr>
+  <tr><td>B. 표가 갈림</td><td><code>{'24': 2, '27': 2, '21': 1}</code></td><td>tree_of_thought · 24</td><td><b>24</b></td></tr>
+</table>
+
+<div class="ls-chips">
+  <span class="ls-chip">쉬운 문제 <b>6번</b></span>
+  <span class="ls-chip">어려운 문제 <b>24번</b></span>
+</div>
+<p class="ls-big"><b>핵심:</b> 모든 문제에 비싼 방법을 쓰지 않는다. 대부분은 싸게 끝나고, 어려운 문제에만 호출을 더 쓴다.</p>

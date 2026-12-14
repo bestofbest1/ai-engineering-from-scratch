@@ -1,0 +1,40 @@
+<title>11.02 Few-Shot·CoT · 4 Build It (4/5) Tree-of-Thought</title>
+<p class="ls-eyebrow">11.02 Few-Shot·CoT · 4 Build It · Step 4</p>
+<p class="ls-lead">Tree-of-Thought: 펼치고 → 채점하고 → 상위 2개만 키운다</p>
+
+<pre class="mermaid">
+graph LR
+  Q["문제"] --> G1["풀이 시작 1"]
+  Q --> G2["풀이 시작 2"]
+  Q --> G3["풀이 시작 3"]
+  G1 --> S1["채점 0.8"]
+  G2 --> S2["채점 0.3 · 버림"]
+  G3 --> S3["채점 0.9"]
+  S3 --> E1["이어 쓰기 x3"]
+  S1 --> E2["이어 쓰기 x3"]
+  E1 --> B["점수 1등 풀이 → 답"]
+  E2 --> B
+</pre>
+
+<div class="ls-trace">
+  <pre class="ls-code"><code><span class="ls-line">thoughts = generate_initial_thoughts(question, breadth=3)</span>
+<span class="ls-line">scored = [(t, evaluate_thought(t)) for t in thoughts]</span>
+<span class="ls-line">for depth in range(1, 3):</span>
+<span class="ls-line is-now">    for thought, score in scored[:2]:</span>
+<span class="ls-line">        for ext in extend_thought(thought, breadth=3):</span>
+<span class="ls-line">            next_thoughts.append((ext, evaluate_thought(ext)))</span>
+<span class="ls-line">best = max(scored, key=score)</span></code></pre>
+  <table class="ls-vars">
+    <tr><th>generate</th><td>풀이 시작을 3개 (temperature 0.9)</td></tr>
+    <tr><th>evaluate</th><td>LLM이 0.0~1.0으로 채점</td></tr>
+    <tr><th>scored[:2]</th><td>점수 상위 2개만 남김</td></tr>
+    <tr><th>extend</th><td>남은 것마다 3갈래로 이어 쓰기</td></tr>
+  </table>
+</div>
+
+<div class="ls-chips">
+  <span class="ls-chip">시작 <b>3 + 채점 3</b></span>
+  <span class="ls-chip">깊이마다 <b>이어쓰기 6 + 채점 6</b></span>
+  <span class="ls-chip">breadth 3, depth 3 합계 <b>30번 호출</b></span>
+</div>
+<p class="ls-note">호출 수는 가짜 client로 레슨 함수를 실제 실행해 센 값. Concept의 39번은 가지치기 없는 전체 트리 기준이고, 이 코드는 상위 2개만 키워서 30번.</p>
