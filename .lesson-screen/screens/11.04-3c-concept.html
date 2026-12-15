@@ -1,0 +1,196 @@
+<title>11.04 Embeddings · 3 The Concept (3/3) 모델 고르기, 문서 자르기(chunking), 다시 순위 매기기(rerank), 용량 줄이기</title>
+<p class="ls-eyebrow">11.04 Embeddings · 3 The Concept (3/3)</p>
+<p class="ls-lead">실제 서비스에 embedding 검색을 붙일 때 결정할 것 네 가지를 차례로 본다: 어떤 모델, 문서를 어떻게 자를지, 순위를 어떻게 바로잡을지, 저장 용량을 어떻게 줄일지.</p>
+
+<div class="ls-card"><p class="ls-card-label">이 화면에 처음 나오는 이름</p>
+<table class="ls-vars">
+  <tr><th>이름</th><th>무엇인가</th><th>지금 알아야 하나</th></tr>
+  <tr><td>Word2Vec</td><td>2013년 Google이 낸, 단어 하나를 vector로 바꾸는 초기 방법. "king − man + woman ≈ queen"으로 유명</td><td>이름만. 역사</td></tr>
+  <tr><td>Sentence-BERT / contrastive learning</td><td>2019년 방법. "뜻이 같은 문장 쌍은 가깝게, 다른 쌍은 멀게" 학습(contrastive learning)해서 문장 전체를 vector로 만든다. 지금 embedding 모델 대부분의 뿌리</td><td>개념만</td></tr>
+  <tr><td>instruction prefix</td><td>글 앞에 <code>search_query:</code>, <code>search_document:</code> 같은 표시를 붙여 "이건 질문이다/문서다"를 모델에 알려 주는 방식. 일부 모델은 이걸 꼭 붙여야 제대로 동작</td><td>예. 4단계 코드에 나옴</td></tr>
+  <tr><td>MTEB</td><td>Massive Text Embedding Benchmark. embedding 모델을 검색·분류 등 100여 개 과제로 채점한 공개 순위표. 높을수록 좋다</td><td>예. 모델 고를 때 참고</td></tr>
+  <tr><td>chunk / chunking</td><td>긴 문서를 검색 단위로 잘라 놓은 조각 / 자르는 일</td><td>예</td></tr>
+  <tr><td>overlap</td><td>조각끼리 앞뒤를 조금 겹치게 자르는 것. 경계에서 문장이 끊겨도 내용이 한쪽에 남게 한다</td><td>예</td></tr>
+  <tr><td>RecursiveCharacterTextSplitter</td><td>LangChain(<code>langchain-text-splitters</code> 패키지)의 문서 자르기 도구. 큰 경계(빈 줄)부터 시도하고 안 되면 작은 경계(줄바꿈, 공백)로 내려간다</td><td>예. 2단계에서 실행</td></tr>
+  <tr><td>bi-encoder</td><td>질문과 문서를 <b>따로</b> vector로 만든 뒤 비교하는 방식. 지금까지 한 embedding 검색이 이것</td><td>예</td></tr>
+  <tr><td>cross-encoder (reranker)</td><td>질문과 문서를 <b>한 번에 같이</b> 읽고 관련도 점수를 내는 모델. 느리지만 정확. 순위를 다시 매기는(rerank) 데 쓴다</td><td>예. 3단계에서 실행</td></tr>
+  <tr><td>bge-reranker-base, ms-marco-MiniLM</td><td>무료 cross-encoder 모델 두 개. 앞은 BAAI(bge-small 만든 곳)의 큰 것, 뒤는 작은 것</td><td>이름만. 실험 도구</td></tr>
+  <tr><td>Matryoshka embedding</td><td>앞쪽 숫자일수록 중요한 정보를 담도록 학습한 embedding. 뒤를 잘라 내도 쓸 만하다. 러시아 인형 마트료시카에서 온 이름</td><td>예. 4단계</td></tr>
+  <tr><td>nomic-embed-text-v1.5</td><td>Nomic이 공개한 무료 embedding 모델. 768칸, Matryoshka 지원. instruction prefix 필요</td><td>이름만. 4단계 실험 도구</td></tr>
+  <tr><td>binary quantization</td><td>vector의 숫자 하나하나를 0 또는 1 한 bit로 바꿔 용량을 32배 줄이는 방법</td><td>예. 5단계</td></tr>
+  <tr><td>Hamming distance</td><td>bit 두 줄에서 서로 다른 자리의 개수. 작을수록 비슷하다</td><td>예. 5단계</td></tr>
+</table></div>
+
+<h2 class="ls-step">1단계 · 모델은 "뜻"을 어떻게 배웠고, 무엇을 고르나</h2>
+<div class="ls-explain">
+<p>짧은 역사부터 봅니다. 2013년 <b>Word2Vec</b>은 단어마다 vector를 하나씩 만들었습니다. "king − man + woman"을 계산하면 "queen" 근처가 나와서, 숫자의 방향에 뜻이 담길 수 있다는 걸 처음 보여 줬습니다. 한계는 단어 하나에 vector가 하나라는 점입니다. 강둑의 "bank"와 은행의 "bank"가 같은 vector였습니다.</p>
+<p>2019년 <b>Sentence-BERT</b>는 문장 전체를 vector로 만들었습니다. 핵심은 학습 방법(contrastive learning)입니다. "How do I reset my password?"와 "I need to change my password" 같은 뜻이 같은 쌍은 vector를 가깝게, 다른 쌍은 멀게 만들도록 훈련합니다. 지난 화면들의 bge-small도 이 계열입니다.</p>
+<p>최근 모델은 <b>instruction prefix</b>를 받습니다. 짧은 질문과 긴 문서는 성격이 달라서, 글 앞에 "이건 질문"(<code>search_query:</code>), "이건 문서"(<code>search_document:</code>)라고 붙여 주면 검색이 더 잘 맞습니다. prefix가 필요한 모델에서 이걸 빠뜨리면 점수가 조용히 떨어지니, 모델 문서의 사용 예시를 꼭 확인해야 합니다.</p>
+<p>고를 때는 레슨의 2026년 초 MTEB 표에서 대표적인 것만 추리면 이렇습니다.</p>
+</div>
+<table class="ls-vars">
+  <tr><th>모델</th><th>제공</th><th>칸 수</th><th>MTEB</th><th>가격 (토큰 100만 개당)</th></tr>
+  <tr><td>Gemini Embedding 2</td><td>Google</td><td>3072</td><td>67.7 (검색)</td><td>$0.15</td></tr>
+  <tr><td>text-embedding-3-large</td><td>OpenAI</td><td>3072</td><td>64.6</td><td>$0.13</td></tr>
+  <tr><td>text-embedding-3-small</td><td>OpenAI</td><td>1536</td><td>62.3</td><td>$0.02</td></tr>
+  <tr><td>Qwen3-Embedding</td><td>Alibaba</td><td>4096</td><td>66.9</td><td>무료 공개(직접 돌림)</td></tr>
+  <tr><td>BGE-M3</td><td>BAAI</td><td>1024</td><td>63.0 (다국어)</td><td>무료 공개</td></tr>
+</table>
+<div class="ls-explain">
+<p>점수 차이는 몇 점 수준이고, 내 데이터에서의 결과는 순위표와 다를 수 있습니다. 레슨도 "내 질문들로 직접 재 보고 정하라"고 합니다. 빨리 시작하려면 싸고 무난한 <b>text-embedding-3-small</b>, 한국어가 많으면 다국어 모델(BGE-M3 등)을 먼저 후보로 둡니다. 이 비교 방법은 11/10 evaluation 레슨에서 다룹니다.</p>
+</div>
+
+<h2 class="ls-step">2단계 · 문서는 잘라서 넣는다: chunking (실제 실행)</h2>
+<div class="ls-explain">
+<p>확인하고 싶은 것: 50쪽짜리 PDF를 통째로 vector 하나로 만들면 안 될까? 안 됩니다. 수십 가지 주제가 한 vector에 평균처럼 섞여서, 어떤 질문과도 애매하게만 비슷해집니다. 그래서 문서를 조각(chunk)으로 잘라 조각마다 vector를 만듭니다.</p>
+<p>자르는 방법에 따라 조각의 품질이 크게 달라집니다. 환불 정책과 결제 실패 안내가 들어 있는 짧은 문서를 두 방법으로 잘라 봤습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+doc = """# Refund policy
+Refunds are issued within 14 days of purchase. Contact support with your order number.
+
+# Failed payments
+If your card is declined, check the billing address. Then retry the payment from the Billing page."""
+
+# 방법 1: fixed-size. 60글자마다 자르고 10글자씩 겹치게
+size, overlap = 60, 10
+for i in range(0, len(doc), size - overlap):
+    print(repr(doc[i:i + size]))
+
+# 방법 2: recursive. 빈 줄 → 줄바꿈 → 공백 순서로 경계를 찾아 120글자 이내로
+splitter = RecursiveCharacterTextSplitter(chunk_size=120, chunk_overlap=0)
+for chunk in splitter.split_text(doc):
+    print(repr(chunk))</code></pre></div>
+<pre class="ls-out">== 방법 1: fixed-size (60글자, overlap 10)
+'# Refund policy\nRefunds are issued within 14 days of purchas'
+'of purchase. Contact support with your order number.\n\n# Fail'
+'r.\n\n# Failed payments\nIf your card is declined, check the bi'
+'eck the billing address. Then retry the payment from the Bil'
+'om the Billing page.'
+
+== 방법 2: recursive (120글자 이내)
+'# Refund policy\nRefunds are issued within 14 days of purchase. Contact support with your order number.'
+'# Failed payments\nIf your card is declined, check the billing address. Then retry the payment from the Billing page.'</pre>
+<div class="ls-explain">
+<p><b>fixed-size</b>는 글자 수만 보고 자르니 "purchas", "bi", "Bil"처럼 단어가 잘렸습니다. 두 번째 조각에는 환불 이야기 끝과 "# Fail"이 섞였습니다. "카드가 거절됐어요"라는 질문이 오면 결제 실패 안내가 조각 세 개에 흩어져 있어서, 하나만 찾아서는 온전한 답이 안 됩니다. overlap 10글자가 "of purchase"를 다음 조각에 한 번 더 넣어 주긴 했지만 근본 해결은 아닙니다.</p>
+<p><b>recursive</b>는 먼저 빈 줄(문단 경계)에서 잘라 보고, 그래도 크면 줄바꿈, 그다음 공백으로 내려갑니다. 그래서 "환불 정책" 한 조각, "결제 실패" 한 조각으로 주제별로 깔끔하게 나뉘었습니다. 이 조각들이면 결제 질문에는 두 번째 조각 하나가 정확히 걸립니다.</p>
+<p>레슨이 소개하는 방법을 정리하면 아래와 같습니다. 실무 출발점은 <b>recursive, 조각당 256~512 token, overlap 50 token 정도</b>입니다.</p>
+</div>
+<table class="ls-vars">
+  <tr><th>방법</th><th>자르는 기준</th><th>어울리는 문서</th></tr>
+  <tr><td>fixed-size</td><td>N token마다, M token 겹치게</td><td>구조가 없는 글, 로그</td></tr>
+  <tr><td>sentence-based</td><td>문장 경계. 문장을 모아 한도까지</td><td>기사, 이메일</td></tr>
+  <tr><td>recursive</td><td>제목·문단 → 문장 → 글자 순으로 큰 경계부터</td><td>Markdown, HTML, 섞인 문서. 기본값으로 무난</td></tr>
+  <tr><td>semantic</td><td>문장마다 embedding을 만들어, 앞 문장과 뜻이 멀어지는 곳에서 자름</td><td>검색 품질이 가장 중요할 때. 비용은 가장 큼</td></tr>
+</table>
+
+<h2 class="ls-step">3단계 · "결제 잘 됐어요" 2등 문제를 고치는 법: rerank (실제 실행)</h2>
+<div class="ls-explain">
+<p>Concept 1/3에서 embedding 검색은 정반대 뜻인 "My payment arrived on time, thanks"를 2등으로 올렸습니다. 원인은 구조에 있습니다. 지금까지의 검색은 <b>bi-encoder</b>입니다. 질문과 문서를 <b>따로따로</b> vector로 만들어 놓고 비교합니다. 문서 vector를 만들 때 모델은 질문을 본 적이 없으니, "안 됐다"와 "됐다"의 차이가 이 질문에 얼마나 중요한지 알 수 없습니다.</p>
+<p><b>cross-encoder</b>는 질문과 문서를 <b>한 입력으로 같이</b> 읽고 "이 문서가 이 질문에 맞나"를 점수 하나로 냅니다. 두 글의 단어를 서로 대조하며 읽으니 정확하지만, 질문이 올 때마다 문서 하나하나를 모델에 다시 넣어야 해서 느립니다. 10만 건 전부에 돌릴 수는 없습니다.</p>
+<p>그래서 둘을 이어 붙입니다. <b>bi-encoder로 후보 100개를 빨리 뽑고 → cross-encoder로 그 100개만 순위를 다시 매겨 상위 10개를 쓴다.</b> 이것이 retrieve-then-rerank 패턴입니다. 우리 티켓 5개에 cross-encoder 두 개를 직접 돌려 봤습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+query = "my payment didn't go through"
+# tickets: 지난 화면과 같은 5개 (embedding 검색으로 뽑은 후보라고 생각)
+
+for name in ["Xenova/ms-marco-MiniLM-L-6-v2",   # 작은 reranker (0.08GB)
+             "BAAI/bge-reranker-base"]:          # 큰 reranker (1.04GB)
+    reranker = TextCrossEncoder(name)
+    scores = list(reranker.rerank(query, tickets))   # 질문과 티켓을 쌍으로 넣어 점수
+    for score, ticket in sorted(zip(scores, tickets), reverse=True):
+        print(round(score, 3), ticket)</code></pre></div>
+<table class="ls-vars">
+  <tr><th>순위</th><th>embedding (bge-small, bi-encoder)</th><th>작은 reranker (MiniLM)</th><th>큰 reranker (bge-reranker-base)</th></tr>
+  <tr><td>1</td><td>charge was declined (0.787)</td><td><b>payment arrived on time</b> (−2.458)</td><td>Billing error (0.801)</td></tr>
+  <tr><td>2</td><td><b>payment arrived on time</b> (0.757)</td><td>Transaction failed (−6.497)</td><td>charge was declined (−1.344)</td></tr>
+  <tr><td>3</td><td>Billing error (0.726)</td><td>charge was declined (−7.472)</td><td>Transaction failed (−3.364)</td></tr>
+  <tr><td>4</td><td>Transaction failed (0.667)</td><td>Billing error (−9.653)</td><td><b>payment arrived on time</b> (−4.631)</td></tr>
+  <tr><td>5</td><td>change my password (0.450)</td><td>change my password (−11.403)</td><td>change my password (−10.182)</td></tr>
+</table>
+<div class="ls-explain">
+<p><b>큰 reranker는 문제를 고쳤습니다.</b> "결제 잘 됐어요"가 4등으로 내려가서, 결제가 <b>실패한</b> 티켓 세 개가 모두 그 위로 올라왔습니다. 질문과 문서를 같이 읽으니 "didn't go through"와 "arrived on time"이 반대라는 걸 반영한 것입니다. 점수는 음수도 나오는데, reranker 점수는 순위를 매기는 용도라 크기 비교만 의미가 있습니다.</p>
+<p><b>작은 reranker는 오히려 나빠졌습니다.</b> "payment"가 겹치는 티켓을 1등으로 올렸습니다. reranker를 붙였다고 자동으로 좋아지지 않는다는 뜻입니다. 모델 크기와 학습 데이터가 결과를 크게 바꾸니, 이것도 내 데이터로 재 보고 골라야 합니다.</p>
+<p>실무 선택지는 레슨 기준으로 Cohere Rerank 3.5(유료, 질문 1000개당 $2), bge-reranker-v2, Jina Reranker v2(둘 다 무료)입니다. 11/06 RAG에서 이 패턴을 실제로 조립합니다.</p>
+</div>
+
+<h2 class="ls-step">4단계 · 칸 수를 줄여도 될까: Matryoshka embedding (실제 실행)</h2>
+<div class="ls-explain">
+<p>vector 칸 수가 많을수록 저장 공간과 비교 시간이 늘어납니다. 보통 embedding은 뒤쪽 칸을 잘라 내면 망가집니다. 모든 칸이 골고루 정보를 나눠 갖고 있기 때문입니다. <b>Matryoshka embedding</b>은 학습할 때부터 "앞쪽 64칸만으로도, 앞쪽 256칸만으로도 쓸 만하게" 만들어서, 앞부분만 잘라 써도 되게 한 것입니다. OpenAI text-embedding-3에서는 API의 <code>dimensions</code> 옵션으로 칸 수를 줄여 받을 수 있습니다.</p>
+<p>Matryoshka를 지원하는 nomic-embed-text-v1.5로 768칸, 256칸, 64칸에서 순위가 어떻게 변하는지 봤습니다. 이 모델은 instruction prefix가 필요해서 질문과 티켓 앞에 각각 붙였습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>model = TextEmbedding("nomic-ai/nomic-embed-text-v1.5-Q")
+q = list(model.embed(["search_query: " + query]))[0]                        # 질문 prefix
+docs = np.array(list(model.embed(["search_document: " + t for t in tickets])))  # 문서 prefix
+print(len(q), np.linalg.norm(q))           # 칸 수와 길이
+
+for k in (768, 256, 64):
+    qk = q[:k] / np.linalg.norm(q[:k])                        # 앞 k칸만 잘라 길이 1로
+    dk = docs[:, :k] / np.linalg.norm(docs[:, :k], axis=1, keepdims=True)
+    scores = dk @ qk                                          # cosine similarity
+    for i in np.argsort(-scores):
+        print(k, round(scores[i], 4), tickets[i])</code></pre></div>
+<pre class="ls-out">칸 수 768, 길이 21.76</pre>
+<table class="ls-vars">
+  <tr><th>순위</th><th>768칸 (3072 bytes)</th><th>256칸 (1024 bytes)</th><th>64칸 (256 bytes)</th></tr>
+  <tr><td>1</td><td>payment arrived on time (0.6147)</td><td>payment arrived on time (0.6409)</td><td>payment arrived on time (0.7340)</td></tr>
+  <tr><td>2</td><td>charge was declined (0.5823)</td><td>charge was declined (0.6147)</td><td>charge was declined (0.6991)</td></tr>
+  <tr><td>3</td><td>Transaction failed (0.5129)</td><td>Transaction failed (0.5622)</td><td>Transaction failed (0.6358)</td></tr>
+  <tr><td>4</td><td>Billing error (0.5028)</td><td>Billing error (0.5450)</td><td>Billing error (0.5470)</td></tr>
+  <tr><td>5</td><td>change my password (0.3286)</td><td>change my password (0.3739)</td><td>change my password (0.4524)</td></tr>
+</table>
+<div class="ls-explain">
+<p><b>12분의 1로 잘라도 순위가 그대로입니다.</b> 768칸에서 64칸으로 줄여 용량이 3072 bytes에서 256 bytes가 됐는데, 5개의 순서가 한 자리도 바뀌지 않았습니다. 점수는 전체적으로 올라가서 서로 덜 구별되는데, 정보가 줄어 조금 뭉뚱그려진 것입니다. 문서가 많아지면 이 구별력 차이가 순위 실수로 이어질 수 있습니다. 레슨 기준으로 1536칸을 256칸으로 줄이면 정확도는 3~5% 정도 떨어집니다.</p>
+<p>두 가지가 더 보입니다. 첫째, 이 모델도 "결제 잘 됐어요"를 1등으로 올렸습니다. 부정에 약한 건 bge-small만의 문제가 아니라 bi-encoder의 일반적인 약점이고, 그래서 3단계의 rerank가 필요합니다. 둘째, 질문 vector 길이가 <b>21.76</b>입니다. 이 모델은 normalize된 vector를 주지 <b>않습니다.</b> 지난 화면에서 질문하신 "normalized 여부"의 실제 예입니다. 그래서 위 코드는 길이로 직접 나눠서 cosine으로 비교했습니다.</p>
+</div>
+
+<h2 class="ls-step">5단계 · 숫자를 bit로: binary quantization (실제 실행)</h2>
+<div class="ls-explain">
+<p>용량을 더 줄이는 방법입니다. 1536칸 vector를 float32(숫자 하나에 4 bytes)로 저장하면 문서 하나에 6,144 bytes, 1000만 건이면 61GB입니다. <b>binary quantization</b>은 각 숫자를 양수면 1, 음수면 0으로 바꿉니다. 숫자 하나가 4 bytes에서 1 bit가 되니 용량이 32분의 1입니다. 비교는 <b>Hamming distance</b>, 즉 두 bit 줄에서 다른 자리 수를 셉니다. CPU가 명령 하나로 처리할 만큼 빠릅니다. bge-small vector로 직접 해 봤습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>vectors = np.array(list(TextEmbedding("BAAI/bge-small-en-v1.5").embed([query] + tickets)))
+q, docs = vectors[0], vectors[1:]
+
+q_bits = q > 0                     # 양수면 True(1), 음수면 False(0)
+doc_bits = docs > 0
+print(q[:8])                       # 원래 숫자 앞 8개
+print(q_bits[:8].astype(int))      # bit 앞 8개
+print(q.astype(np.float32).nbytes, np.packbits(q_bits).nbytes)   # 용량: float32 vs bit
+
+for ticket, bits, v in zip(tickets, doc_bits, docs):
+    hamming = (bits != q_bits).sum()          # 다른 bit 개수 (작을수록 비슷)
+    print(hamming, round(np.dot(q, v), 4), ticket)</code></pre></div>
+<pre class="ls-out">원래 숫자 앞 8개: [-0.034 -0.023  0.047  0.004 -0.053 -0.079  0.031  0.035]
+bit 앞 8개:       [ 0      0      1      1      0      0      1      1    ]
+용량: float32 1536 bytes → bit 48 bytes (32분의 1)</pre>
+<table class="ls-vars">
+  <tr><th>순위</th><th>Hamming distance (384 bit 중 다른 수)</th><th>원래 dot product</th><th>티켓</th></tr>
+  <tr><td>1</td><td>97</td><td>0.7869</td><td>My charge was declined at checkout</td></tr>
+  <tr><td>2</td><td>102</td><td>0.7569</td><td>My payment arrived on time, thanks</td></tr>
+  <tr><td>3</td><td>111</td><td>0.7261</td><td>Billing error on my last invoice</td></tr>
+  <tr><td>4</td><td>127</td><td>0.6665</td><td>Transaction failed when I tried to upgrade</td></tr>
+  <tr><td>5</td><td>150</td><td>0.4504</td><td>How do I change my password?</td></tr>
+</table>
+<div class="ls-explain">
+<p>숫자의 크기를 다 버리고 부호만 남겼는데도, 5개 순위가 원래 dot product 순위와 <b>똑같습니다.</b> 384칸의 부호 패턴만으로도 방향 정보가 꽤 남기 때문입니다.</p>
+<p>다만 문서가 수백만 건이면 비슷한 후보끼리 순서가 뒤바뀌는 일이 생깁니다. 레슨 기준으로 검색 정확도가 5~10% 떨어집니다. 그래서 실무 패턴은 이렇습니다. bit로 수백만 건에서 후보 1000개를 빨리 뽑고, 그 1000개만 원래 float vector로 다시 점수를 매깁니다(rescore). 그러면 메모리는 32분의 1로 쓰면서 원래 정확도의 95% 이상을 얻습니다. 3단계 rerank와 같은 "넓게 빨리 뽑고, 좁혀서 정확히" 구조입니다.</p>
+</div>
+
+<h2 class="ls-step">6단계 · Concept 전체 정리</h2>
+<table class="ls-vars">
+  <tr><th>결정할 것</th><th>무난한 출발점</th><th>근거 (이번 레슨에서 본 것)</th></tr>
+  <tr><td>embedding 모델</td><td>text-embedding-3-small, 한국어가 많으면 다국어 모델. 내 질문으로 비교</td><td>MTEB 점수 차이는 몇 점. prefix 필요 여부와 normalize 여부를 문서에서 확인</td></tr>
+  <tr><td>비교 지표</td><td>normalize됐으면 dot, 모르면 cosine</td><td>Concept 2/3: normalize된 vector는 세 지표 순위가 같음</td></tr>
+  <tr><td>저장·검색</td><td>ChromaDB로 시작, Postgres가 있으면 pgvector</td><td>Concept 2/3: HNSW 240배 빠름, recall 0.999</td></tr>
+  <tr><td>문서 자르기</td><td>recursive, 256~512 token, overlap 50</td><td>2단계: fixed-size는 단어·주제가 잘림</td></tr>
+  <tr><td>순위 정확도</td><td>후보 뽑고 큰 reranker로 다시 매기기</td><td>3단계: bge-reranker-base가 "결제 잘 됐어요"를 4등으로 내림</td></tr>
+  <tr><td>용량</td><td>필요할 때 Matryoshka로 칸 줄이기, 아주 크면 binary + rescore</td><td>4·5단계: 64칸, bit로 줄여도 5개 순위 유지</td></tr>
+</table>
+
+<p class="ls-note">2~5단계 결과는 이 컴퓨터에서 langchain-text-splitters, fastembed(bge-small-en-v1.5, nomic-embed-text-v1.5-Q, ms-marco-MiniLM-L-6-v2, bge-reranker-base)를 실제로 돌린 값. 1단계 모델 표와 퍼센트 수치는 레슨 원문 기준.</p>
