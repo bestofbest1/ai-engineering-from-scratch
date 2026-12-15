@@ -173,5 +173,9 @@ HNSW ef=200: 0.068 ms/query, recall@10 1.000</pre>
   </div>
 </div>
 <div><button type="button" class="ls-btn" data-submit>제출</button></div>
+<div class="ls-answer">
+<p><b>B · 정답.</b> 이미 Postgres를 쓰고 있으니 pgvector로 붙이면 DB를 하나 더 운영하지 않아도 됩니다. 5만 건은 pgvector가 넉넉히 감당하는 규모입니다. OpenAI vector는 길이가 1로 맞춰져 있어서 dot product와 cosine 중 무엇을 써도 순위가 같습니다.</p>
+<p>A는 지금 필요 없는 운영 부담과 비용을 미리 지는 선택입니다. L2 자체는 틀리지 않습니다. normalize된 vector에서는 순위가 같기 때문입니다. 다만 Pinecone을 고를 이유가 아직 없습니다. C는 사실이 틀렸습니다. 5단계 표의 vector DB는 대부분 HNSW를 씁니다. pgvector, Qdrant, Weaviate, Pinecone 모두 마찬가지입니다.</p>
+</div>
 
 <p class="ls-note">2·3·4단계 값은 이 컴퓨터에서 bge-small-en-v1.5, numpy, hnswlib 0.8.0을 실제로 돌린 결과. 4단계 vector는 주제 1000개 주변에 모이도록 만든 가짜 데이터라, 실제 문서에서 recall 값은 조금 다를 수 있다.</p>
