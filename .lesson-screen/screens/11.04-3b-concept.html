@@ -84,6 +84,19 @@ for name, v in docs.items():
 <p>dot product만 B를 1등으로 뽑았습니다. dot은 방향뿐 아니라 길이도 곱하기 때문에, 길기만 하면 방향이 좀 달라도 점수가 커집니다. cosine은 길이를 나눠서 없애므로 방향이 비슷한 A를 고릅니다.</p>
 <p>정리하면 이렇습니다. vector가 normalize되어 있으면 셋 다 같으니 dot을 쓰면 됩니다. normalize되어 있는지 모르겠으면 <b>cosine</b>이 안전한 기본값입니다. 레슨 원문도 "90%의 경우 cosine"이라고 합니다. 모델 문서에서 "normalized" 여부를 확인하는 습관을 들이면 됩니다.</p>
 </div>
+<div class="ls-answer">
+<p><b>질문: 모델 문서에서 "normalized" 여부라는 게 무슨 말이야?</b></p>
+<p>"이 모델이 돌려주는 vector의 길이가 항상 1인가?"를 확인하라는 뜻입니다. 길이가 1로 맞춰진 vector를 <b>normalized vector</b>라고 부릅니다. 방향은 그대로 두고 길이만 1로 줄이거나 늘린 것입니다.</p>
+<p>이게 중요한 이유는 3단계에서 본 대로입니다. 길이가 1이면 dot product, cosine, L2의 순위가 모두 같습니다. 길이가 제각각이면 dot product가 긴 vector 쪽으로 쏠려서 순위가 달라집니다. 그래서 어떤 지표를 써도 되는지 판단하려면, 먼저 내가 쓰는 모델이 길이를 1로 맞춰 주는지 알아야 합니다.</p>
+<p><b>확인하는 방법은 두 가지입니다.</b></p>
+<p>첫째, 모델 문서를 봅니다. 예를 들어 OpenAI embedding 문서에는 "embeddings are normalized to length 1"(길이 1로 정규화되어 있다)는 문장이 있고, 그래서 dot product를 써도 cosine과 같다고 안내합니다. 오픈 모델은 모델 소개 페이지(model card)의 사용 예시에 <code>normalize_embeddings=True</code> 같은 옵션이 들어 있으면, 그 옵션을 켜야 길이가 1이 된다는 뜻입니다.</p>
+<p>둘째, 문서를 못 찾겠으면 직접 재 봅니다. 코드 한 줄이면 됩니다. 이 화면 2단계에서 bge-small로 잰 값이 1.0이었습니다.</p>
+<pre><code>v = vectors[0]
+print(np.linalg.norm(v))      # 1.0 이면 normalized, 아니면 아님
+
+v = v / np.linalg.norm(v)     # 아니면 직접 길이로 나눠서 1로 맞추면 된다</code></pre>
+<p>길이가 1이 아니면 직접 나눠서 맞추거나 지표를 cosine으로 고르면 됩니다. cosine은 계산 안에서 길이로 나누기 때문에 어느 쪽이든 안전합니다. 4단계의 hnswlib에서 <code>space="cosine"</code>으로 설정한 것도 같은 이유입니다.</p>
+</div>
 
 <h2 class="ls-step">4단계 · 100만 건이면? brute-force와 HNSW 비교 (실제 실행)</h2>
 <div class="ls-explain">
