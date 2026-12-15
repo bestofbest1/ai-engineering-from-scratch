@@ -64,4 +64,4 @@ AI 제품 만들기. 최종 목표: AI 에이전트를 직접 만들어 보기.
 - 11/10, 11/11, 11/12, 11/13, 11/14: 웹앱에서 퀴즈를 2문항 이하만 풂(미완)
 
 ## 진행 중
-- 11/04-embeddings | Problem 끝(복습 CoT 정답). Concept 1/3 화면 11.04-3a 올림(bge-small 실제 실행). 다음은 Concept 2/3 유사도 지표·vector DB.
+- 11/04-embeddings | Concept 2/3 화면 11.04-3b 올림(지표 3종·HNSW 실측·vector DB, 확인 문제 pick-db). 다음은 Concept 3/3 모델 선택·chunking·rerank·Matryoshka·binary quantization.

@@ -1,0 +1,164 @@
+<title>11.04 Embeddings · 3 The Concept (2/3) 유사도 지표 세 가지와, 100만 건에서 빨리 찾는 법(HNSW·vector DB)</title>
+<p class="ls-eyebrow">11.04 Embeddings · 3 The Concept (2/3)</p>
+<p class="ls-lead">비교 방법은 cosine 말고도 두 가지가 더 있다. 셋 중 무엇을 써야 할까? 그리고 티켓이 100만 건이면 매번 100만 번 비교해야 할까?</p>
+
+<div class="ls-card"><p class="ls-card-label">이 화면에 처음 나오는 이름</p>
+<table class="ls-vars">
+  <tr><th>이름</th><th>무엇인가</th><th>지금 알아야 하나</th></tr>
+  <tr><td>dot product (내적)</td><td>두 vector를 칸끼리 곱해서 모두 더한 값. 지난 화면 3단계 표의 첫 줄. 클수록 비슷하다</td><td>예</td></tr>
+  <tr><td>Euclidean distance (L2 distance)</td><td>두 vector 끝점 사이의 직선 거리. 자로 잰 거리와 같은 계산. <b>작을수록</b> 비슷하다</td><td>예</td></tr>
+  <tr><td>normalize (정규화)</td><td>vector의 방향은 그대로 두고 길이만 1로 맞추는 것. 각 숫자를 vector 길이로 나눈다</td><td>예</td></tr>
+  <tr><td>brute-force search</td><td>질문을 저장된 vector 전부와 하나씩 비교하는 검색. 정확하지만 느리다</td><td>예</td></tr>
+  <tr><td>ANN (Approximate Nearest Neighbor)</td><td>"가장 가까운 것"을 100% 정확히가 아니라 거의 정확하게, 대신 아주 빨리 찾는 방법들의 이름</td><td>예. 개념만</td></tr>
+  <tr><td>HNSW</td><td>ANN 방법 중 가장 많이 쓰는 것. vector들을 여러 층의 연결망(graph)으로 엮어 두고 위층부터 건너뛰며 찾는다</td><td>개념만. 직접 구현할 일은 없음</td></tr>
+  <tr><td>recall@10</td><td>진짜 가장 가까운 10개 중 몇 개를 찾아냈는지의 비율. 1.0이면 10개 모두 찾음</td><td>예. 4단계 결과를 읽을 때 필요</td></tr>
+  <tr><td>hnswlib</td><td>HNSW를 구현한 파이썬 라이브러리. 4단계 실험 도구</td><td>이름만</td></tr>
+  <tr><td>vector DB</td><td>embedding을 저장하고 HNSW 같은 방법으로 빨리 찾아 주는 데이터베이스. Pinecone, Qdrant, ChromaDB, pgvector 등</td><td>예. 5단계에서 고르는 법</td></tr>
+</table></div>
+
+<h2 class="ls-step">1단계 · 비교 방법 세 가지</h2>
+<div class="ls-explain">
+<p>두 embedding이 얼마나 비슷한지 숫자 하나로 바꾸는 방법은 세 가지가 쓰입니다. 지난 화면에서 cosine similarity와 dot product는 봤고, 여기에 거리(L2)가 하나 더 있습니다.</p>
+</div>
+<table class="ls-vars">
+  <tr><th>방법</th><th>계산</th><th>무엇을 보나</th><th>비슷하면</th></tr>
+  <tr><td>cosine similarity</td><td>dot(a, b) ÷ (a 길이 × b 길이)</td><td>방향만. 길이는 무시</td><td>1에 가까움 (클수록)</td></tr>
+  <tr><td>dot product</td><td>칸끼리 곱해서 모두 더하기</td><td>방향과 길이 둘 다</td><td>클수록</td></tr>
+  <tr><td>L2 distance</td><td>√(칸끼리 뺀 값의 제곱을 모두 더하기)</td><td>끝점 사이 거리. 길이 차이에 민감</td><td>0에 가까움 (<b>작을수록</b>)</td></tr>
+</table>
+<div class="ls-explain">
+<p>L2만 방향이 반대라는 점을 기억해 두세요. cosine과 dot은 큰 값이 1등, L2는 작은 값이 1등입니다. vector DB 설정에서 지표를 잘못 고르면 가장 먼 글이 1등으로 나오는 사고가 납니다.</p>
+</div>
+
+<h2 class="ls-step">2단계 · 같은 티켓 5개를 세 방법으로 재 보기 (실제 실행)</h2>
+<div class="ls-explain">
+<p>확인하고 싶은 것: 방법을 바꾸면 순위가 바뀔까? 지난 화면과 같은 bge-small 모델, 같은 질문 "my payment didn't go through"로 세 값을 모두 계산했습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>from fastembed import TextEmbedding
+import numpy as np
+
+model = TextEmbedding("BAAI/bge-small-en-v1.5")
+vectors = list(model.embed([query] + tickets))   # query, tickets는 지난 화면과 같음
+q = vectors[0]
+print("질문 vector 길이:", np.linalg.norm(q))     # np.linalg.norm = vector 길이
+
+for ticket, v in zip(tickets, vectors[1:]):
+    cos = np.dot(q, v) / (np.linalg.norm(q) * np.linalg.norm(v))   # cosine similarity
+    dot = np.dot(q, v)                                             # dot product
+    l2  = np.linalg.norm(q - v)                                    # L2 distance
+    print(cos, dot, l2, ticket)</code></pre></div>
+<pre class="ls-out">질문 vector 길이: 1.0</pre>
+<table class="ls-vars">
+  <tr><th>티켓</th><th>cosine (클수록 비슷)</th><th>dot (클수록 비슷)</th><th>L2 (작을수록 비슷)</th></tr>
+  <tr><td>My charge was declined at checkout</td><td>0.7869 · 1등</td><td>0.7869 · 1등</td><td>0.6529 · 1등</td></tr>
+  <tr><td>My payment arrived on time, thanks</td><td>0.7569 · 2등</td><td>0.7569 · 2등</td><td>0.6974 · 2등</td></tr>
+  <tr><td>Billing error on my last invoice</td><td>0.7261 · 3등</td><td>0.7261 · 3등</td><td>0.7402 · 3등</td></tr>
+  <tr><td>Transaction failed when I tried to upgrade</td><td>0.6665 · 4등</td><td>0.6665 · 4등</td><td>0.8167 · 4등</td></tr>
+  <tr><td>How do I change my password?</td><td>0.4504 · 5등</td><td>0.4504 · 5등</td><td>1.0484 · 5등</td></tr>
+</table>
+<div class="ls-explain">
+<p><b>세 방법의 순위가 완전히 같습니다.</b> cosine과 dot은 값까지 똑같습니다. 지난 화면에서 본 대로, bge-small이 길이를 1로 맞춘(normalize한) vector를 내주기 때문입니다. 길이가 1이면 cosine 식의 분모가 1 × 1 = 1이라 dot과 같아집니다.</p>
+<p>L2는 값은 다르지만 순서는 같습니다. 길이가 1인 vector끼리는 <code>L2² = 2 − 2 × cosine</code>이라는 관계가 항상 성립하기 때문입니다. 1등 티켓으로 확인하면 √(2 − 2 × 0.7869) = √0.4262 = 0.6529로, 표의 값과 같습니다. cosine이 크면 L2는 작아지니 순위가 뒤집히지 않습니다.</p>
+<p><b>그래서 실무 결론:</b> 요즘 embedding 모델(OpenAI, bge 등)은 대부분 normalize된 vector를 줍니다. 이때는 셋 중 무엇을 골라도 결과 순위가 같습니다. 그래서 계산이 가장 싼 <b>dot product</b>를 쓰는 경우가 많습니다. 나누기도 제곱근도 없기 때문입니다.</p>
+</div>
+
+<h2 class="ls-step">3단계 · 그럼 언제 결과가 갈리나: 길이가 다른 vector (실제 실행)</h2>
+<div class="ls-explain">
+<p>normalize되지 않은 vector를 주는 모델도 있습니다. 그때 무슨 일이 생기는지 숫자 2개짜리 vector로 봅니다. 질문은 [1, 1]이고, A는 질문과 거의 같은 방향의 짧은 vector, B는 방향은 꽤 다르지만 아주 긴 vector입니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>q = np.array([1.0, 1.0])
+docs = {"A (방향 비슷, 짧음)": np.array([1.0, 0.9]),
+        "B (방향 다름, 김)":  np.array([5.0, 1.0])}
+
+for name, v in docs.items():
+    cos = np.dot(q, v) / (np.linalg.norm(q) * np.linalg.norm(v))
+    print(name, cos, np.dot(q, v), np.linalg.norm(q - v))</code></pre></div>
+<table class="ls-vars">
+  <tr><th>문서</th><th>cosine</th><th>dot</th><th>L2</th></tr>
+  <tr><td>A (방향 비슷, 짧음)</td><td><b>0.9986 · 1등</b></td><td>1.9 · 2등</td><td><b>0.1 · 1등</b></td></tr>
+  <tr><td>B (방향 다름, 김)</td><td>0.8321 · 2등</td><td><b>6.0 · 1등</b></td><td>4.0 · 2등</td></tr>
+</table>
+<div class="ls-explain">
+<p>dot product만 B를 1등으로 뽑았습니다. dot은 방향뿐 아니라 길이도 곱하기 때문에, 길기만 하면 방향이 좀 달라도 점수가 커집니다. cosine은 길이를 나눠서 없애므로 방향이 비슷한 A를 고릅니다.</p>
+<p>정리하면 이렇습니다. vector가 normalize되어 있으면 셋 다 같으니 dot을 쓰면 됩니다. normalize되어 있는지 모르겠으면 <b>cosine</b>이 안전한 기본값입니다. 레슨 원문도 "90%의 경우 cosine"이라고 합니다. 모델 문서에서 "normalized" 여부를 확인하는 습관을 들이면 됩니다.</p>
+</div>
+
+<h2 class="ls-step">4단계 · 100만 건이면? brute-force와 HNSW 비교 (실제 실행)</h2>
+<div class="ls-explain">
+<p>지금까지는 티켓 5개를 하나씩 다 비교했습니다. 이게 brute-force search입니다. 티켓이 100만 건이고 vector가 1536칸(OpenAI text-embedding-3-small)이라면 질문 하나에 곱셈·덧셈이 약 15억 번 필요합니다. 사용자가 많으면 감당하기 어렵습니다.</p>
+<p>그래서 vector DB는 <b>HNSW</b>라는 방법을 씁니다. 원리를 지하철에 비유하면 이렇습니다. 맨 위층에는 급행처럼 멀리 떨어진 vector끼리 듬성듬성 연결해 두고, 아래층으로 갈수록 가까운 vector끼리 촘촘히 연결합니다. 검색은 맨 위층에서 질문과 가까운 쪽으로 크게 건너뛰고, 층을 내려가며 점점 좁혀 갑니다. 전부를 보지 않고 일부만 들르니 빠르지만, 가끔 진짜 1등을 지나칠 수 있어서 "approximate(근사)"입니다.</p>
+<p>정말 그만큼 빠르고 정확한지, 384칸 vector 10만 개로 재 봤습니다. 실제 문서처럼 주제 1000개 근처에 모여 있도록 만든 가짜 vector이고, 질문 100개로 평균을 냈습니다.</p>
+</div>
+<div class="ls-card"><p class="ls-card-label">코드</p>
+<pre><code>import numpy as np, time, hnswlib
+
+rng = np.random.default_rng(0)
+N, D = 100_000, 384
+topics = rng.standard_normal((1000, D))                          # 주제 1000개의 중심
+X = topics[rng.integers(0, 1000, N)] + 0.5 * rng.standard_normal((N, D))
+X /= np.linalg.norm(X, axis=1, keepdims=True)                    # 문서 10만 개, normalize
+Q = topics[rng.integers(0, 1000, 100)] + 0.5 * rng.standard_normal((100, D))
+Q /= np.linalg.norm(Q, axis=1, keepdims=True)                    # 질문 100개
+
+# brute-force: 질문 100개 × 문서 10만 개를 전부 dot product로 비교 → 진짜 1~10등
+t = time.time()
+truth = np.argsort(-(Q @ X.T), axis=1)[:, :10]
+print("brute-force:", (time.time() - t) / 100 * 1000, "ms/query")
+
+# HNSW: 먼저 연결망(index)을 한 번 만들어 둔다
+t = time.time()
+index = hnswlib.Index(space="cosine", dim=D)
+index.init_index(max_elements=N, ef_construction=200, M=16)      # M = 한 vector당 연결 수
+index.add_items(X)
+print("HNSW build:", time.time() - t, "s")
+
+for ef in (10, 50, 200):                                         # ef = 검색 때 후보를 몇 개까지 들고 다닐지
+    index.set_ef(ef)
+    t = time.time()
+    found, _ = index.knn_query(Q, k=10)                          # 가장 가까운 10개
+    ms = (time.time() - t) / 100 * 1000
+    recall = np.mean([len(set(a) &amp; set(b)) / 10 for a, b in zip(found, truth)])
+    print(f"HNSW ef={ef}: {ms:.3f} ms/query, recall@10 {recall:.3f}")</code></pre></div>
+<pre class="ls-out">brute-force: 5.36 ms/query
+HNSW build: 7.5 s
+HNSW ef=10: 0.011 ms/query, recall@10 0.903
+HNSW ef=50: 0.022 ms/query, recall@10 0.999
+HNSW ef=200: 0.068 ms/query, recall@10 1.000</pre>
+<div class="ls-explain">
+<p><b>속도:</b> brute-force는 질문 하나에 5.36ms, HNSW는 0.022ms(ef=50)입니다. 약 <b>240배</b> 빠릅니다. 문서가 늘어날수록 차이는 더 벌어집니다. brute-force는 문서 수에 비례해 느려지고, HNSW는 문서가 10배 늘어도 조금만 느려지기 때문입니다.</p>
+<p><b>정확도:</b> ef=10일 때 recall@10은 0.903입니다. 진짜 상위 10개 중 평균 9개만 찾았다는 뜻입니다. ef를 50으로 올리면 0.999, 200이면 1.000입니다. ef는 "검색할 때 후보를 몇 개까지 들고 다니며 비교할지"입니다. 크게 잡을수록 정확하지만 느려집니다. 이 속도와 정확도의 교환을 조절하는 손잡이가 ef입니다.</p>
+<p><b>대가:</b> 연결망을 미리 만드는 데 7.5초가 걸렸습니다. 문서를 넣을 때 한 번 치르는 비용입니다. 검색은 수없이 일어나니 대부분 이득입니다.</p>
+<p>실무에서 HNSW를 직접 짤 일은 없습니다. vector DB가 안에서 해 줍니다. 알아 둘 것은 세 가지입니다. 결과가 <b>근사</b>라는 것, 설정에 <b>M·ef</b> 같은 손잡이가 있다는 것, 그리고 지표(cosine/dot/L2)를 맞게 골라야 한다는 것입니다.</p>
+</div>
+
+<h2 class="ls-step">5단계 · vector DB 고르기</h2>
+<div class="ls-explain">
+<p>HNSW로 저장하고 찾아 주는 제품이 vector DB입니다. 레슨이 소개하는 선택지를 "언제 쓰나" 기준으로 정리하면 이렇습니다.</p>
+</div>
+<table class="ls-vars">
+  <tr><th>이름</th><th>형태</th><th>이럴 때</th><th>규모</th></tr>
+  <tr><td>ChromaDB</td><td>파이썬 안에서 바로 쓰는 내장형</td><td>프로토타입, 로컬 개발. 설치 한 줄로 시작</td><td>~100만</td></tr>
+  <tr><td>pgvector</td><td>Postgres 확장</td><td>이미 Postgres를 쓰고 있을 때. DB를 하나 더 늘리지 않아도 됨</td><td>~1000만</td></tr>
+  <tr><td>Qdrant</td><td>오픈소스 서버</td><td>직접 운영, 빠른 속도와 조건 필터(예: "결제 카테고리만")</td><td>1억+</td></tr>
+  <tr><td>Weaviate</td><td>오픈소스 서버</td><td>직접 운영, keyword search와 섞어 쓰는 hybrid search</td><td>1억+</td></tr>
+  <tr><td>Pinecone</td><td>관리형 클라우드 서비스(SaaS)</td><td>운영을 아예 안 하고 싶을 때. 비용 발생</td><td>수십억</td></tr>
+  <tr><td>FAISS</td><td>Meta가 만든 라이브러리(DB 아님)</td><td>프로그램 안에서 대량 vector를 다루는 연구·배치 작업</td><td>10억+</td></tr>
+</table>
+<div class="ls-explain">
+<p>AI 서비스를 빨리 만드는 게 목표라면 보통 이렇게 갑니다. 처음엔 <b>ChromaDB</b>로 로컬에서 만들어 보고, 서비스에 이미 Postgres가 있으면 <b>pgvector</b>로 옮기고, 규모나 필터 요구가 커지면 Qdrant나 Pinecone을 검토합니다. 11/06 RAG 레슨에서 이 중 하나를 실제로 씁니다.</p>
+</div>
+
+<h2 class="ls-step">6단계 · 확인 한 문제</h2>
+<div class="ls-question" data-question="pick-db">
+  <p class="ls-prompt">고객 지원 티켓 5만 건을 OpenAI text-embedding-3-small(normalize된 vector)로 검색하려 한다. 서비스는 이미 Postgres를 쓰고 있다. 가장 알맞은 조합은?</p>
+  <div class="ls-choices">
+    <button type="button" class="ls-choice" data-choice="A">A. Pinecone + L2 distance. 규모가 커질 때를 대비해야 하니까</button>
+    <button type="button" class="ls-choice" data-choice="B">B. pgvector + dot product(또는 cosine). 이미 있는 Postgres에 붙이고, normalize된 vector라 둘 다 같은 순위</button>
+    <button type="button" class="ls-choice" data-choice="C">C. ChromaDB + dot product. HNSW를 쓰는 건 ChromaDB뿐이라서</button>
+  </div>
+</div>
+<div><button type="button" class="ls-btn" data-submit>제출</button></div>
+
+<p class="ls-note">2·3·4단계 값은 이 컴퓨터에서 bge-small-en-v1.5, numpy, hnswlib 0.8.0을 실제로 돌린 결과. 4단계 vector는 주제 1000개 주변에 모이도록 만든 가짜 데이터라, 실제 문서에서 recall 값은 조금 다를 수 있다.</p>
